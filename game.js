@@ -472,7 +472,7 @@ function ship() {
     `<div><span>${n}</span><b>${p.stats[k]}</b></div>`).join('') +
     `<div><span>버그</span><b>${p.bug}</b></div><div><span>등급</span><b>${grade}</b></div>`;
   $('reviewLines').innerHTML =
-    `판매 <b>${sales.toLocaleString()}</b>장 · 매출 <b>₩${revenue.toLocaleString()}</b><br>` +
+    `판매 <b>${sales.toLocaleString()}</b>개 · 매출 <b>₩${revenue.toLocaleString()}</b><br>` +
     `팬 <b>${state.fans.toLocaleString()}</b>명 · 명성 <b>★${state.fame.toLocaleString()}</b>`;
   $('modal').classList.add('on');
   save(); render();
