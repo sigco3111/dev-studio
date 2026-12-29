@@ -55,6 +55,15 @@ const RESEARCH = [
   { key: 'mkt', name: '마케팅 연구', desc: '주간 팬 유입 +12%/Lv', cost: 2800000, growth: 2, max: 3 },
   { key: 'qa', name: 'QA 자동화', desc: '버그 발생 -18%/Lv', cost: 3000000, growth: 2, max: 3 },
 ];
+const CONSOLE_STAGES = [
+  { name: '콘솔 설계', cost: 200000000 },
+  { name: '프로토타입 제작', cost: 600000000 },
+  { name: '양산 · 출시', cost: 1800000000 },
+];
+const CONSOLE_UNLOCK_FANS = 500000;
+const consoleStage = () => state.console || 0;
+const consoleUnlocked = () => state.fans >= CONSOLE_UNLOCK_FANS || consoleStage() > 0;
+const consoleNext = () => (consoleStage() < CONSOLE_STAGES.length ? CONSOLE_STAGES[consoleStage()] : null);
 const resLevel = (k) => (state.research && state.research[k]) || 0;
 const MILESTONES = [
   { key: 'firstRelease', label: '첫 작품 발매', test: () => state.history.length >= 1 },
@@ -68,6 +77,7 @@ const MILESTONES = [
   { key: 'staff8', label: '직원 8명', test: () => state.staff.length >= 8 },
   { key: 'master', label: '전설 등급 작품', test: () => state.history.some((h) => h.score >= 9) },
   { key: 'resMax', label: '연구 한 분야 최대', test: () => RESEARCH.some((r) => resLevel(r.key) >= r.max) },
+  { key: 'console', label: '자체 콘솔 출시', test: () => consoleStage() >= CONSOLE_STAGES.length },
 ];
 function checkMilestones() {
   if (!state.milestones) state.milestones = [];
@@ -130,6 +140,7 @@ function newGame() {
     feed: [],
     facilities: { desk: 0, gear: 0, lounge: 0 },
     research: { engine: 0, mkt: 0, qa: 0 },
+    console: 0,
     milestones: [],
     lastSettledYear: 0,
     lastYearSnap: null,
@@ -175,6 +186,7 @@ function load() {
     if (!state.facilities || typeof state.facilities !== 'object') state.facilities = { desk: 0, gear: 0, lounge: 0 };
     if (!state.research || typeof state.research !== 'object') state.research = { engine: 0, mkt: 0, qa: 0 };
     if (!Array.isArray(state.milestones)) state.milestones = [];
+    if (typeof state.console !== 'number') state.console = 0;
     if (typeof state.lastSettledYear !== 'number') state.lastSettledYear = 0;
     if (typeof state.money !== 'number' || state.money < 0) state.money = Math.max(0, state.money || 0);
     if (state.project && state.project.stats) {
@@ -612,6 +624,20 @@ function buyResearch(key) {
   save(); render();
 }
 
+function buyConsole() {
+  const st = consoleNext();
+  if (!st || !consoleUnlocked() || state.money < st.cost) return;
+  state.money -= st.cost;
+  state.console = consoleStage() + 1;
+  if (state.console >= CONSOLE_STAGES.length) {
+    state.fame += 2000;
+    addFeed(`자체 콘솔 출시 — 모든 작품 판매량 +${state.console * 10}% · 명성 +2,000`, 'build');
+  } else {
+    addFeed(`자체 콘솔 ${st.name} 완료 — 판매량 +${state.console * 10}%`, 'build');
+  }
+  save(); render();
+}
+
 function buyFacility(key) {
   const f = FACILITIES.find((x) => x.key === key);
   if (!f || facLevel(key) >= f.max) return;
@@ -629,7 +655,7 @@ function ship() {
   const raw = (p.stats.fun * 1.15 + p.stats.orig * 1.0 + p.stats.gfx * 0.9 + p.stats.snd * 0.85) / 4;
   const score = clamp(Math.round((raw - p.bug * 3.2) / 10), 1, 10);
   const trendBonus = trendFit(p.title, p.genre, p.tags) ? 1.15 : 1;
-  const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus * (1 + resLevel('engine') * 0.10));
+  const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus * (1 + resLevel('engine') * 0.10) * (1 + consoleStage() * 0.10));
   const revenue = sales * 300;
   const grade = score >= 9 ? '전설' : score >= 7 ? '대작' : score >= 5 ? '수작' : score >= 3 ? '무난' : '혹평';
   const GMETA = {
@@ -896,6 +922,27 @@ function renderTab() {
             style="flex:0 0 96px;height:30px;font-size:11px">${maxed ? '완료' : fmt(cost) + '원'}</button>
         </div>`;
       }).join('') +
+      `<div class="hrow" style="margin-top:6px"><span>자체 콘솔</span><span>${consoleStage()}/${CONSOLE_STAGES.length}</span></div>` +
+      (() => {
+        if (!consoleUnlocked()) {
+          return `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
+            <span class="nm"><b>잠김</b><i>팬 ${fmt(CONSOLE_UNLOCK_FANS)}명 달성 시 해금 (현재 ${fmt(state.fans)}명)</i></span>
+            <span class="num" style="color:#b9a691">${Math.min(100, Math.round(state.fans / CONSOLE_UNLOCK_FANS * 100))}%</span>
+          </div>`;
+        }
+        const nx = consoleNext();
+        if (!nx) {
+          return `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
+            <span class="nm"><b>출시 완료</b><i>모든 작품 판매량 +${consoleStage() * 10}%</i></span>
+            <span class="num" style="color:#8fe0a0">완료</span>
+          </div>`;
+        }
+        return `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
+          <span class="nm"><b>${nx.name}</b><i>완료 시 모든 작품 판매량 +${(consoleStage() + 1) * 10}%</i></span>
+          <button class="btn" data-console="1" ${state.money < nx.cost ? 'disabled' : ''}
+            style="flex:0 0 96px;height:30px;font-size:11px">${fmt(nx.cost)}원</button>
+        </div>`;
+      })() +
       `<div class="hrow" style="margin-top:6px"><span>사무실 관찰</span><span>${state.week}주차</span></div>` +
       (f.length ? f.slice(0, 14).map((x) => {
         const c = FEED_HUE[x.kind] || '#e8d5bd';
@@ -946,6 +993,9 @@ function renderTab() {
 function bindRows() {
   document.querySelectorAll('#tabBody [data-fac]').forEach((el) => {
     el.addEventListener('click', () => buyFacility(el.dataset.fac));
+  });
+  document.querySelectorAll('#tabBody [data-console]').forEach((el) => {
+    el.addEventListener('click', () => buyConsole());
   });
   document.querySelectorAll('#tabBody [data-res]').forEach((el) => {
     el.addEventListener('click', () => buyResearch(el.dataset.res));
