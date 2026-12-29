@@ -563,29 +563,49 @@ function boot() {
   setTimeout(injectAll, 1200);
 
   const frame = $('officeFrame');
-  if (frame && /nooffice/.test(location.search)) frame.src = 'about:blank';
-  if (frame) {
-    const skin = () => {
-      try {
-        const d = frame.contentDocument;
-        if (!d || !d.head) return;
-        if (!d.getElementById('game-skin')) {
-          const st = d.createElement('style');
-          st.id = 'game-skin';
-          st.textContent = 'body{background:#15100d!important}' +
-            'body>*:not(#view):not(#load){display:none!important}' +
-            '#view{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}';
-          d.head.appendChild(st);
-        }
-        const intro = d.querySelector('#intro button, dialog button, .card button');
-        if (intro && !intro.__clicked) { intro.__clicked = 1; intro.click(); }
-      } catch (e) {}
-    };
+  const poster = $('stagePoster');
+  const OFFICE_SRC = './office/index.html';
+  const skin = () => {
+    if (!frame) return;
+    try {
+      const d = frame.contentDocument;
+      if (!d || !d.head) return;
+      if (!d.getElementById('game-skin')) {
+        const st = d.createElement('style');
+        st.id = 'game-skin';
+        st.textContent = 'body{background:#15100d!important}' +
+          'body>*:not(#view):not(#load){display:none!important}' +
+          '#view{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}';
+        d.head.appendChild(st);
+      }
+      const intro = d.querySelector('#intro button, dialog button, .card button');
+      if (intro && !intro.__clicked) { intro.__clicked = 1; intro.click(); }
+    } catch (e) {}
+  };
+  let officeLoaded = false;
+  const loadOffice = () => {
+    if (!frame || officeLoaded || /nooffice/.test(location.search)) return;
+    officeLoaded = true;
+    if (poster) poster.classList.add('off');
+    try { sessionStorage.setItem('studio3d', '1'); } catch (e) {}
     frame.addEventListener('load', skin);
+    frame.src = OFFICE_SRC;
     let n = 0;
-    const t = setInterval(() => { skin(); if (++n > 24) clearInterval(t); }, 700);
-    skin();
+    const t = setInterval(() => { skin(); if (++n > 60) clearInterval(t); }, 700);
+  };
+  window.__loadOffice = loadOffice;
+  if (frame) {
+    if (/nooffice/.test(location.search)) {
+      if (poster) poster.classList.add('off');
+    } else {
+      let want = false;
+      try { want = sessionStorage.getItem('studio3d') === '1'; } catch (e) {}
+      const conn = navigator.connection || {};
+      if (want || (window.innerWidth > 900 && !conn.saveData)) setTimeout(loadOffice, 900);
+    }
   }
+  const lb = $('btnLoad3d');
+  if (lb) lb.addEventListener('click', loadOffice);
 
   const officeApi = () => { try { const w = $('officeFrame').contentWindow; return (w && w.office) || null; } catch (e) { return null; } };
 

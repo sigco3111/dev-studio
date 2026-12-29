@@ -58,6 +58,14 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
 /* 중앙: 사무실 */
 #stage{position:absolute;left:352px;top:80px;width:740px;height:520px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
 #stage iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#15100d}
+#stagePoster{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:2;transition:opacity .4s}
+#stagePoster.off{opacity:0;pointer-events:none}
+#stagePoster .poster-bg{position:absolute;inset:-8%;background:url('./assets/office-poster.webp') center/cover;filter:blur(22px) brightness(.5) saturate(1.1)}
+#stagePoster img{position:relative;z-index:1;width:100%;height:auto;max-height:74%;object-fit:contain;filter:brightness(.94) saturate(1.04)}
+#stagePoster .poster-veil{position:absolute;inset:0;background:radial-gradient(130% 105% at 50% 46%,rgba(10,7,5,0) 58%,rgba(10,7,5,.5) 100%)}
+#stagePoster button{position:relative;z-index:1;height:42px;padding:0 22px;border-radius:10px;border:1px solid #ffe9a3;
+  background:linear-gradient(180deg,#ffd97a,#ffab24);color:#241403;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.02em;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#stagePoster .poster-note{position:relative;z-index:1;font-size:11px;font-weight:800;color:#e6d3ba;letter-spacing:.02em;text-shadow:0 1px 3px #000;background:rgba(12,9,7,.72);padding:4px 10px;border-radius:6px}
 #stage .veil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 92% at 50% 44%,rgba(13,10,8,0) 44%,rgba(13,10,8,.38) 78%,rgba(13,10,8,.8) 100%),linear-gradient(180deg,rgba(13,10,8,.34),rgba(13,10,8,0) 26%,rgba(13,10,8,.42))}
 #stage .warm{position:absolute;inset:0;background:linear-gradient(180deg,#ffb066,#ff8a1e);mix-blend-mode:overlay;opacity:.3}
 #camBar{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}
@@ -228,7 +236,14 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
   </div>
 
   <div id="stage">
-    <iframe id="officeFrame" src="./office/index.html" title="사무실 3D"></iframe>
+    <iframe id="officeFrame" src="about:blank" title="사무실 3D"></iframe>
+    <div id="stagePoster">
+      <div class="poster-bg"></div>
+      <img src="./assets/office-poster.webp" alt="사무실">
+      <div class="poster-veil"></div>
+      <button id="btnLoad3d">3D 사무실 열기</button>
+      <div class="poster-note">약 24MB · 처음 한 번만 받습니다</div>
+    </div>
     <div class="veil"></div>
     <div id="stageName">개발실 · 4월 2주</div>
     <div id="camBar">
@@ -302,6 +317,6 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
   </div>
 </div>
 <script type="module" src="./aura-ui/aura-clash.js"></script>
-<script type="module" src="./game.js?v=20261229e"></script>
+<script type="module" src="./game.js?v=20261229g"></script>
 </body>
 </html>
