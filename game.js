@@ -608,6 +608,7 @@ function hire() {
     trait, mood: 62,
   });
   addFeed(`${name}(${role})가 새로 합류했다`, 'build');
+  checkMilestones();
   save(); render();
 }
 
