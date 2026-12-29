@@ -61,7 +61,7 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
 #stagePoster{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:2;transition:opacity .4s}
 #stagePoster.off{opacity:0;pointer-events:none}
 #stagePoster .poster-bg{position:absolute;inset:-8%;background:url('./assets/office-poster.webp') center/cover;filter:blur(22px) brightness(.5) saturate(1.1)}
-#stagePoster img{position:relative;z-index:1;width:100%;height:auto;max-height:74%;object-fit:contain;filter:brightness(.94) saturate(1.04)}
+#stagePoster img{position:relative;z-index:1;width:100%;height:56%;object-fit:cover;object-position:center 44%;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);filter:brightness(.96) saturate(1.05)}
 #stagePoster .poster-veil{position:absolute;inset:0;background:radial-gradient(130% 105% at 50% 46%,rgba(10,7,5,0) 58%,rgba(10,7,5,.5) 100%)}
 #stagePoster button{position:relative;z-index:1;height:42px;padding:0 22px;border-radius:10px;border:1px solid #ffe9a3;
   background:linear-gradient(180deg,#ffd97a,#ffab24);color:#241403;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.02em;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
@@ -317,6 +317,6 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
   </div>
 </div>
 <script type="module" src="./aura-ui/aura-clash.js"></script>
-<script type="module" src="./game.js?v=20261229g"></script>
+<script type="module" src="./game.js?v=20261229h"></script>
 </body>
 </html>
