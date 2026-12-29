@@ -658,6 +658,7 @@ function showCandidates() {
     (state.history.length > 1 ? `최고 평점 <b>${bestP}/10</b> · 발매 <b>${state.history.length}편</b><br>` : '') +
     '장르가 이번 트렌드와 맞으면 판매가 15% 늘어납니다.<br>기본 수치는 명성이 높을수록 커집니다.';
   $('btnNext').style.display = 'none';
+  $('modal').classList.add('on');
   document.querySelectorAll('#reviewRows [data-plan]').forEach((b) =>
     b.addEventListener('click', () => startProject(candidates[+b.dataset.plan])));
 }
