@@ -286,6 +286,28 @@ function rest() {
   save(); render();
 }
 
+const HIRE_NAMES = ['지우', '하람', '유진', '태오', '소민', '건우', '예린', '도윤'];
+const HIRE_HUES = ['#ffd451', '#ff8a5c', '#6ad39a', '#9a8cff', '#ff9ecb', '#6ac4ff', '#ffc24a', '#b7e06a'];
+function hireCost() { return 2500000 + Math.max(0, state.staff.length - 4) * 1000000; }
+function hire() {
+  if (state.staff.length >= 8) return;
+  const cost = hireCost();
+  if (state.money < cost) return;
+  const usedNames = new Set(state.staff.map((x) => x.name));
+  const name = HIRE_NAMES.find((n) => !usedNames.has(n)) || '신입' + (state.staff.length + 1);
+  const role = ROLES[rnd(ROLES.length)].role;
+  const usedTraits = new Set(state.staff.map((x) => x.trait));
+  const spare = TRAIT_NAMES.filter((t) => !usedTraits.has(t));
+  const trait = spare.length ? spare[rnd(spare.length)] : TRAIT_NAMES[rnd(TRAIT_NAMES.length)];
+  state.money -= cost;
+  state.staff.push({
+    name, role, lvl: 1 + rnd(3), energy: 78, hue: HIRE_HUES[state.staff.length % HIRE_HUES.length],
+    trait, mood: 62,
+  });
+  addFeed(`${name}(${role})가 새로 합류했다`, 'build');
+  save(); render();
+}
+
 function buyFacility(key) {
   const f = FACILITIES.find((x) => x.key === key);
   if (!f || facLevel(key) >= f.max) return;
@@ -433,7 +455,13 @@ function render() {
 function renderTab() {
   const body = $('tabBody');
   if (tabIndex === 0) {
-    body.innerHTML = state.staff.map((s, i) => `
+    const full = state.staff.length >= 8;
+    const hc = hireCost();
+    body.innerHTML = `<div class="hrow" style="align-items:center;gap:8px">
+        <span>직원 ${state.staff.length}명 · 주당 급여 ₩${fmt(state.staff.length * 140000)}</span>
+        <button class="btn" id="btnHire" ${full || state.money < hc ? 'disabled' : ''}
+          style="flex:0 0 104px;height:28px;font-size:11px">${full ? '정원' : '고용 ₩' + fmt(hc)}</button>
+      </div>` + state.staff.map((s, i) => `
       <div class="prow" data-i="${i}" style="cursor:pointer" title="카메라 추적">
         <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
         <span class="nm"><b>${s.name} · ${s.role} Lv.${s.lvl}</b>
@@ -477,6 +505,8 @@ function bindRows() {
   document.querySelectorAll('#tabBody [data-fac]').forEach((el) => {
     el.addEventListener('click', () => buyFacility(el.dataset.fac));
   });
+  const hb = document.getElementById('btnHire');
+  if (hb) hb.addEventListener('click', () => hire());
   document.querySelectorAll('#tabBody .prow').forEach((el) => {
     el.addEventListener('click', () => {
       const i = +el.dataset.i;
@@ -655,5 +685,6 @@ window.GAME = {
   tick, ship, train, rest, newGame, nextProject,
   event: () => openEvent(),
   buy: (k) => buyFacility(k),
+  hire,
   accept: () => resolveEvent(true),
 };
