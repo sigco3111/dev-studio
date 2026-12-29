@@ -229,6 +229,14 @@ function tick() {
 
   if (state.week % 7 === 0) state.trend = TRENDS[rnd(TRENDS.length)];
 
+  if (state.week % 48 === 0) {
+    const yr = state.week / 48;
+    const from = state.week - 48;
+    const yearReleases = state.history.filter((h) => h.week > from && h.week <= state.week);
+    const bestYear = yearReleases.length ? Math.max(...yearReleases.map((h) => h.score)) : 0;
+    addFeed(`${yr}년차 결산 — 발매 ${yearReleases.length}편 · 최고 ${bestYear}/10 · 자금 ₩${fmt(Math.max(0, state.money))} · 팬 ${fmt(state.fans)}명`, 'growth');
+  }
+
   observeWeek();
 
   if (Math.random() < 0.42 && state.week % 2 === 0) openEvent();
@@ -686,6 +694,11 @@ function renderTab() {
           <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'} · <span style="color:#8fd0ff">성장 ${Math.round((s.xp || 0) / xpNeed(s) * 100)}%</span></i>
           <i class="tags">${(() => { const b = bestBond(s); return b && b.v >= 40 ? `<span style="color:#ffb04a">단짝 ${b.name}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? `<span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}${s.goal ? `<span style="color:${s.goal.done ? '#8fe0a0' : '#c9b6ff'}">${s.goal.done ? '목표 달성' : '목표 ' + STAT_NAME[s.goal.k] + ' ' + s.goal.target}</span>` : ''}</i></span>
         <span class="en"><i style="width:${s.energy}%"></i></span>
+      </div>`).join('') +
+      Array.from({ length: Math.max(0, 4 - state.staff.length) }, () => `
+      <div class="prow empty">
+        <span class="av" style="background:rgba(255,225,190,.10);color:#7a6552">+</span>
+        <span class="nm"><b>빈 자리</b><i>직원을 고용하면 이 자리에 앉습니다</i></span>
       </div>`).join('');
   } else if (tabIndex === 1) {
     const f = state.feed || [];
