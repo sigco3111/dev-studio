@@ -283,6 +283,7 @@ function ship() {
   state.royalty = state.history.reduce((a, h) => a + Math.round(h.score * 110 * (1 + state.fans / 9000)), 0);
 
   $('reviewTitle').textContent = p.title;
+  const lbl2 = $('modalLbl'); if (lbl2) lbl2.textContent = '발매 리뷰';
   $('reviewScore').textContent = score + ' / 10';
   $('reviewRows').innerHTML = STAT_KEYS.map(([k, n]) =>
     `<div><span>${n}</span><b>${p.stats[k]}</b></div>`).join('') +
@@ -294,11 +295,58 @@ function ship() {
   save(); render();
 }
 
-function nextProject() {
+let candidates = [];
+function rollCandidates() {
+  const t = state.trend;
+  candidates = [];
+  const used = new Set();
+  for (let i = 0; i < 3; i++) {
+    let g = GENRES[rnd(GENRES.length)], title = TITLES[rnd(TITLES.length)];
+    const last = state.history.length ? state.history[state.history.length - 1].title : '';
+    for (let k = 0; k < 8 && (used.has(title) || title === last); k++) title = TITLES[rnd(TITLES.length)];
+    used.add(title);
+    candidates.push({
+      title, genre: g.name, platform: g.platform,
+      fit: g.name.includes(t),
+      bonus: 4 + rnd(8) + Math.round(state.fame / 40),
+    });
+  }
+}
+function showCandidates() {
+  rollCandidates();
+  $('reviewTitle').textContent = '다음 작품 기획';
+  const lbl = $('modalLbl'); if (lbl) lbl.textContent = '새 프로젝트';
+  $('reviewScore').style.display = 'none';
+  $('reviewRows').style.display = 'block';
+  $('reviewRows').style.gridTemplateColumns = '1fr';
+  $('reviewRows').innerHTML = candidates.map((c, i) => `
+    <div style="display:flex;align-items:center;gap:10px;border-bottom:1px dashed rgba(255,225,190,.12);padding:9px 0">
+      <div style="flex:1;min-width:0"><b style="font-size:14px">${c.title}</b>
+        <div style="font-size:11.5px;color:#b9a691;font-weight:800;margin-top:2px">${c.genre} · ${c.platform} · 기본 ${c.bonus}${c.fit ? ' · <span style="color:#8fe0a0">트렌드 적중 +15%</span>' : ''}</div></div>
+      <button class="btn gold" data-plan="${i}" style="flex:0 0 78px;height:32px;font-size:11.5px">기획</button>
+    </div>`).join('');
+  $('reviewLines').innerHTML = '장르가 이번 트렌드와 맞으면 판매가 15% 늘어납니다.<br>기본 수치는 명성이 높을수록 커집니다.';
+  $('btnNext').style.display = 'none';
+  document.querySelectorAll('#reviewRows [data-plan]').forEach((b) =>
+    b.addEventListener('click', () => startProject(candidates[+b.dataset.plan])));
+}
+function startProject(c) {
+  if (!c) return;
+  state.project = {
+    title: c.title, genre: c.genre, platform: c.platform,
+    stats: { fun: c.bonus, orig: c.bonus, gfx: c.bonus, snd: c.bonus },
+    bug: 0, progress: 0, weeks: 12,
+  };
   $('modal').classList.remove('on');
-  titleCursor++;
-  state.project = makeProject(titleCursor);
+  $('reviewScore').style.display = '';
+  $('reviewRows').style.display = '';
+  $('reviewRows').style.gridTemplateColumns = '';
+  $('btnNext').style.display = '';
+  addFeed(`새 작품 「${c.title}」 기획을 시작했다`, 'build');
   save(); render();
+}
+function nextProject() {
+  showCandidates();
 }
 
 /* ---------- 렌더 ---------- */
