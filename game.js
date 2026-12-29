@@ -470,34 +470,33 @@ function renderTab() {
       </div>`).join('');
   } else if (tabIndex === 1) {
     const f = state.feed || [];
-    body.innerHTML = `<div class="hrow"><span>사무실 관찰</span><span>${state.week}주차</span></div>` +
-      (f.length ? f.slice(0, 24).map((x) => `<div class="hrow" style="gap:8px">
-        <span style="color:#b9a691;min-width:34px">${x.week}주</span><span style="flex:1">${x.text}</span></div>`).join('')
-        : '<div class="hrow"><span>아직 관찰 기록이 없습니다. 다음 주를 눌러보세요</span></div>');
-  } else if (tabIndex === 2) {
     body.innerHTML = `<div class="hrow"><span>시설 투자</span><span>보유 ₩${fmt(state.money)}</span></div>` +
-      FACILITIES.map((f) => {
-        const lv = facLevel(f.key);
-        const cost = facCost(f);
-        const maxed = lv >= f.max;
+      FACILITIES.map((fc) => {
+        const lv = facLevel(fc.key);
+        const cost = facCost(fc);
+        const maxed = lv >= fc.max;
         return `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
-          <span class="nm"><b>${f.name} Lv.${lv}${maxed ? ' (최대)' : ''}</b><i>${f.desc}</i></span>
-          <button class="btn" data-fac="${f.key}" ${maxed || state.money < cost ? 'disabled' : ''}
+          <span class="nm"><b>${fc.name} Lv.${lv}${maxed ? ' (최대)' : ''}</b><i>${fc.desc}</i></span>
+          <button class="btn" data-fac="${fc.key}" ${maxed || state.money < cost ? 'disabled' : ''}
             style="flex:0 0 96px;height:30px;font-size:11px">${maxed ? '완료' : '₩' + fmt(cost)}</button>
         </div>`;
-      }).join('');
-  } else if (tabIndex === 3) {
+      }).join('') +
+      `<div class="hrow" style="margin-top:6px"><span>사무실 관찰</span><span>${state.week}주차</span></div>` +
+      (f.length ? f.slice(0, 14).map((x) => `<div class="hrow" style="gap:8px">
+        <span style="color:#b9a691;min-width:34px">${x.week}주</span><span style="flex:1">${x.text}</span></div>`).join('')
+        : '<div class="hrow"><span>아직 관찰 기록이 없습니다. 다음 주를 눌러보세요</span></div>');
+  } else {
     const all = [...RIVALS, { name: '데브 스튜디오', fame: state.fame, me: true }]
       .sort((a, b) => b.fame - a.fame);
     body.innerHTML = `<div class="hrow"><span>라이벌 랭킹 · 명성</span><span>이번 트렌드 · ${state.trend}</span></div>` +
       all.map((r, i) => `<div class="rk ${r.me ? 'me' : ''}"><i>${i + 1}</i><span>${r.name}</span>
         <span class="sc num">${fmt(r.fame)}</span></div>`).join('') +
-      `<div class="hrow"><span>주가</span><span class="num">${(1 + state.fame / 500).toFixed(1)}배</span></div>`;
-  } else {
-    body.innerHTML = state.history.length
-      ? state.history.slice().reverse().map((h) => `<div class="hrow">
-          <span>${h.title}</span><span class="num">${h.score}/10 · ${fmt(h.sales)}장</span></div>`).join('')
-      : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>';
+      `<div class="hrow"><span>주가</span><span class="num">${(1 + state.fame / 500).toFixed(1)}배</span></div>` +
+      `<div class="hrow" style="margin-top:6px"><span>발매 기록</span><span>${state.history.length}편</span></div>` +
+      (state.history.length
+        ? state.history.slice().reverse().map((h) => `<div class="hrow">
+            <span>${h.title}</span><span class="num">${h.score}/10 · ${fmt(h.sales)}장</span></div>`).join('')
+        : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>');
   }
 }
 
