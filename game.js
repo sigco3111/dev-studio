@@ -127,7 +127,7 @@ let state = null;
 let autoTimer = null;
 let pendingEvent = null;
 let tabIndex = 0;
-const openSec = { fac: true, res: false, con: false, feed: true };
+const openSec = { fac: true, res: false, con: false, feed: true, rank: true, rel: false, hist: true };
 const secHead = (key, title, right) =>
   `<div class="hrow sec" data-sec="${key}" style="margin-top:6px;cursor:pointer;user-select:none">
     <span>${openSec[key] ? '▾' : '▸'} ${title}</span><span>${right || ''}</span></div>`;
@@ -967,9 +967,9 @@ function renderTab() {
   } else {
     const all = [...RIVALS.map((r) => ({ name: r.name, fame: state.rivalFame[r.name] || r.fame })), { name: '데브 스튜디오', fame: state.fame, me: true }]
       .sort((a, b) => b.fame - a.fame);
-    body.innerHTML = `<div class="hrow"><span>라이벌 랭킹 · 명성</span><span>이번 트렌드 · ${state.trend}</span></div>` +
-      all.map((r, i) => `<div class="rk ${r.me ? 'me' : ''}"><i>${i + 1}</i><span>${r.name}</span>
-        <span class="sc num">${fmt(r.fame)}</span></div>`).join('') +
+    body.innerHTML = secHead('rank', '라이벌 랭킹 · 명성', '트렌드 · ' + state.trend) +
+      (openSec.rank ? all.map((r, i) => `<div class="rk ${r.me ? 'me' : ''}"><i>${i + 1}</i><span>${r.name}</span>
+        <span class="sc num">${fmt(r.fame)}</span></div>`).join('') : '') +
       (() => {
         const myIdx = all.findIndex((r) => r.me);
         const topGap = all[0].fame - state.fame;
@@ -980,8 +980,8 @@ function renderTab() {
       })() +
       `<div class="hrow"><span>주가</span><span class="num">${(1 + state.fame / 500).toFixed(1)}배</span></div>` +
       `<div class="hrow"><span>기술 연구</span><span class="num">엔진 ${resLevel('engine')} · 마케팅 ${resLevel('mkt')} · QA ${resLevel('qa')}</span></div>` +
-      `<div class="hrow" style="margin-top:6px"><span>발매 기록</span><span>${state.history.length}편</span></div>` +
-      (state.history.length
+      secHead('rel', '발매 기록', state.history.length + '편') +
+      (openSec.rel ? (state.history.length
         ? (() => {
             const rev = state.history.slice().reverse();
             const shown = rev.slice(0, 6);
@@ -991,18 +991,18 @@ function renderTab() {
               <span>${h.title}</span><span class="num">${h.score}/10 · ${fmt(h.sales)}개</span></div>`).join('') +
               (older.length ? `<div class="hrow"><span>이전 ${older.length}편 평균</span><span class="num">${avg.toFixed(1)}/10</span></div>` : '');
           })()
-        : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>') +
+        : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>') : '') +
       (() => {
         const ms = (state.milestones || []).slice().reverse();
         const next = MILESTONES.filter((m) => !ms.some((x) => x.key === m.key))[0];
         const left = MILESTONES.filter((m) => !ms.some((x) => x.key === m.key)).slice(0, 3);
-        return `<div class="hrow" style="margin-top:6px"><span>연혁</span><span>${ms.length}/${MILESTONES.length}</span></div>` +
-          (ms.length ? ms.slice(0, 8).map((m) => `<div class="hrow">
+        return secHead('hist', '연혁', ms.length + '/' + MILESTONES.length) +
+          (openSec.hist ? (ms.length ? ms.slice(0, 8).map((m) => `<div class="hrow">
             <span style="color:#8fe0a0">${m.label}</span><span class="num">${m.week}주</span></div>`).join('')
             : '<div class="hrow"><span style="color:#b9a691">아직 달성한 연혁이 없습니다</span></div>') +
           (left.length ? left.map((m, i) => `<div class="hrow">
             <span style="color:#6f6055">${m.label}</span><span style="color:${i === 0 ? '#c9b6ff' : '#6f6055'}">${i === 0 ? '다음 목표' : '미달성'}</span></div>`).join('')
-            : '<div class="hrow"><span style="color:#8fe0a0">모든 연혁 달성</span></div>');
+            : '<div class="hrow"><span style="color:#8fe0a0">모든 연혁 달성</span></div>') : '');
       })();
   }
 }
