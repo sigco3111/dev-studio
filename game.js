@@ -403,7 +403,11 @@ function bumpBonds() {
   for (let i = 0; i < names.length; i++) {
     for (let j = i + 1; j < names.length; j++) {
       const k = bondKey(names[i], names[j]);
-      if (Math.random() < 0.55) state.bonds[k] = clamp((state.bonds[k] || 0) + 4 + rnd(7), 0, 100);
+      if (Math.random() < 0.55) {
+        const cur = state.bonds[k] || 0;
+        const gain = Math.max(1, Math.round((2 + rnd(5)) * (1 - cur / 110)));
+        state.bonds[k] = clamp(cur + gain, 0, 100);
+      }
     }
   }
 }
@@ -783,7 +787,24 @@ function renderTab() {
   if (tabIndex === 0) {
     const full = state.staff.length >= 8;
     const hc = hireCost();
-    body.innerHTML = `<div class="hrow" style="align-items:center;gap:8px">
+    const avgMood = Math.round(state.staff.reduce((a, s) => a + s.mood, 0) / state.staff.length);
+    const avgEnergy = Math.round(state.staff.reduce((a, s) => a + s.energy, 0) / state.staff.length);
+    const pairCount = (min) => {
+      let n = 0;
+      const nm = state.staff.map((x) => x.name);
+      for (let i = 0; i < nm.length; i++) for (let j = i + 1; j < nm.length; j++) if (bondOf(nm[i], nm[j]) >= min) n++;
+      return n;
+    };
+    const pairs = pairCount(40);
+    const feuds = activePairs('rival').length;
+    const totalLv = state.staff.reduce((a, s) => a + s.lvl, 0);
+    body.innerHTML = `<div class="hrow" style="gap:8px;flex-wrap:wrap;color:#b9a691">
+        <span style="color:${moodHue(avgMood)}">평균 기분 ${moodLabel(avgMood)}</span>
+        <span>기운 ${avgEnergy}</span>
+        <span>단짝 ${pairs}</span>
+        <span style="color:${feuds ? '#ff9a8a' : '#b9a691'}">라이벌 ${feuds}</span>
+        <span>레벨 합 ${totalLv}</span>
+      </div>` + `<div class="hrow" style="align-items:center;gap:8px">
         <span>직원 ${state.staff.length}명 · 주당 급여 ₩${fmt(salaryTotal())}</span>
         <button class="btn" id="btnHire" ${full || state.money < hc ? 'disabled' : ''}
           style="flex:0 0 104px;height:28px;font-size:11px">${full ? '정원' : '고용 ' + fmt(hc) + '원'}</button>
@@ -890,7 +911,7 @@ function bindRows() {
   });
   const hb = document.getElementById('btnHire');
   if (hb) hb.addEventListener('click', () => hire());
-  document.querySelectorAll('#tabBody .prow').forEach((el) => {
+  document.querySelectorAll('#tabBody .prow[data-i]').forEach((el) => {
     el.addEventListener('click', () => {
       const i = +el.dataset.i;
       if (window.__followAgent) window.__followAgent(i);
