@@ -843,9 +843,14 @@ function render() {
   const hintEl = $('hint');
   if (hintEl && state.staff.length) {
     const avgE = state.staff.reduce((a, x) => a + x.energy, 0) / state.staff.length;
+    const released = (state.history || []).length;
     hintEl.innerHTML = avgE < 20
       ? '직원들이 지쳤습니다. <b>휴식</b>을 눌러 기운을 회복하세요.'
-      : '다음 주를 누르면 한 주가 지나갑니다.<br>직원 기운이 떨어지면 휴식으로 회복시키세요.';
+      : released === 0
+        ? '첫 작품을 만들어 발매해 보세요. 진행이 100%가 되면 <b>발매</b> 버튼이 켜집니다.'
+        : released === 1
+          ? '첫 발매를 마쳤습니다. <b>시장</b> 탭에서 기록을 보고, 다음 작품을 골라 이어가세요.'
+          : '다음 주를 누르면 한 주가 지나갑니다.<br>직원 기운이 떨어지면 휴식으로 회복시키세요.';
   }
 
   renderTab();
