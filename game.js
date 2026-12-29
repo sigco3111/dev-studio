@@ -635,6 +635,7 @@ function buyConsole() {
   } else {
     addFeed(`자체 콘솔 ${st.name} 완료 — 판매량 +${state.console * 10}%`, 'build');
   }
+  checkMilestones();
   save(); render();
 }
 
