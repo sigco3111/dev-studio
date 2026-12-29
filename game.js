@@ -58,6 +58,7 @@ const SOCIAL_LINES = [
   (a, b) => `${a}가 ${b}의 책상을 정리해줬다`,
 ];
 
+const bondKey = (a, b) => [a, b].sort().join('|');
 let state = null;
 let autoTimer = null;
 let pendingEvent = null;
@@ -74,6 +75,7 @@ function newGame() {
     ],
     feed: [],
     facilities: { desk: 0, gear: 0, lounge: 0 },
+    bonds: {},
     royalty: 0,
     project: makeProject(0),
     history: [],
@@ -110,6 +112,7 @@ function load() {
     if (!Array.isArray(state.feed)) state.feed = [];
     if (!state.facilities || typeof state.facilities !== 'object') state.facilities = { desk: 0, gear: 0, lounge: 0 };
     if (typeof state.royalty !== 'number') state.royalty = 0;
+    if (!state.bonds || typeof state.bonds !== 'object') state.bonds = {};
     const used = new Set((state.staff || []).map((s) => s.trait).filter(Boolean));
     const spare = TRAIT_NAMES.filter((t) => !used.has(t));
     (state.staff || []).forEach((s) => {
@@ -139,7 +142,9 @@ function tick() {
       continue;
     }
     active++;
-    const power = (0.7 + s.lvl * 0.18 + s.energy / 240) * (t.work || 1) * (1 + facLevel('gear') * 0.08);
+    const partner = state.staff.find((o) => o !== s && o.energy >= 15 && bondOf(s.name, o.name) >= 60);
+    const synergy = partner ? 1.05 : 1;
+    const power = (0.7 + s.lvl * 0.18 + s.energy / 240) * (t.work || 1) * (1 + facLevel('gear') * 0.08) * synergy;
     const role = ROLES.find((r) => r.role === s.role) || ROLES[0];
     for (const [k, w] of Object.entries(role.w)) {
       p.stats[k] = clamp(Math.round(p.stats[k] + power * w * 3.2 * (t[k] || 1)), 0, 100);
@@ -173,6 +178,26 @@ function moodLabel(m) {
 function moodHue(m) {
   return m >= 80 ? '#ffd451' : m >= 60 ? '#8fe0a0' : m >= 40 ? '#ffc24a' : m >= 20 ? '#ff9c6a' : '#ff5f70';
 }
+function bondOf(a, b) { return (state.bonds && state.bonds[bondKey(a, b)]) || 0; }
+function bestBond(s) {
+  let best = null;
+  for (const o of state.staff) {
+    if (o.name === s.name) continue;
+    const v = bondOf(s.name, o.name);
+    if (!best || v > best.v) best = { name: o.name, v };
+  }
+  return best;
+}
+function bumpBonds() {
+  if (!state.bonds) state.bonds = {};
+  const names = state.staff.map((x) => x.name);
+  for (let i = 0; i < names.length; i++) {
+    for (let j = i + 1; j < names.length; j++) {
+      const k = bondKey(names[i], names[j]);
+      if (Math.random() < 0.55) state.bonds[k] = clamp((state.bonds[k] || 0) + 4 + rnd(7), 0, 100);
+    }
+  }
+}
 function addFeed(text, kind) {
   if (state.feed[0] && state.feed[0].text === text) return false;
   state.feed.unshift({ week: state.week, text, kind: kind || 'life' });
@@ -181,6 +206,7 @@ function addFeed(text, kind) {
 }
 function observeWeek() {
   if (!state.feed) state.feed = [];
+  bumpBonds();
   const alive = state.staff.filter((s) => s.energy >= 15);
   if (!alive.length) return;
   const n = 1 + (Math.random() < 0.45 ? 1 : 0);
@@ -405,7 +431,7 @@ function renderTab() {
       <div class="prow" data-i="${i}" style="cursor:pointer" title="카메라 추적">
         <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
         <span class="nm"><b>${s.name} · ${s.role} Lv.${s.lvl}</b>
-          <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'}</i></span>
+          <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'}${(() => { const b = bestBond(s); return b && b.v >= 40 ? ` · <span style="color:#ffb04a">단짝 ${b.name} ${b.v}</span>` : ''; })()}</i></span>
         <span class="en"><i style="width:${s.energy}%"></i></span>
       </div>`).join('');
   } else if (tabIndex === 1) {
