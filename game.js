@@ -186,9 +186,9 @@ function tick() {
   if (Math.random() < 0.16 + feuding.length * 0.06) p.bug++;
   if (p.progress >= 100) p.weeks = 0; else p.weeks = Math.max(0, p.weeks - 1);
 
-  state.money -= 300000 + state.staff.length * 140000;
+  state.money -= 300000 + state.staff.length * 140000 + Math.round(state.fans * 20);
   if (state.royalty) state.money += state.royalty;
-  state.fans += Math.floor(state.fans * 0.01) + 4;
+  state.fans += Math.floor(Math.sqrt(state.fans) * 0.8) + 4;
   state.week++;
 
   if (state.week % 7 === 0) state.trend = TRENDS[rnd(TRENDS.length)];
@@ -408,16 +408,16 @@ function ship() {
   const raw = (p.stats.fun * 1.15 + p.stats.orig * 1.0 + p.stats.gfx * 0.9 + p.stats.snd * 0.85) / 4;
   const score = clamp(Math.round((raw - p.bug * 3.2) / 10), 1, 10);
   const trendBonus = p.genre.includes(state.trend) ? 1.15 : 1;
-  const sales = Math.round(score * score * 420 * (1 + state.fans / 4000) * trendBonus);
+  const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus);
   const revenue = sales * 300;
   const grade = score >= 9 ? '전설' : score >= 7 ? '대작' : score >= 5 ? '수작' : score >= 3 ? '무난' : '혹평';
 
   state.money += revenue;
-  state.fans += Math.round(score * 320 * (1 + state.fans / 8000));
+  state.fans += Math.round(score * 320 * (1 + Math.sqrt(state.fans) / 50));
   state.fame += score * 9;
   p.shipped = true;
   state.history.push({ title: p.title, score, grade, sales, week: state.week });
-  state.royalty = state.history.reduce((a, h) => a + Math.round(h.score * 110 * (1 + state.fans / 9000)), 0);
+  state.royalty = state.history.reduce((a, h) => a + Math.round(h.score * 110 * (1 + Math.sqrt(state.fans) / 60)), 0);
 
   $('reviewTitle').textContent = p.title;
   const lbl2 = $('modalLbl'); if (lbl2) lbl2.textContent = '발매 리뷰';
