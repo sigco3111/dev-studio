@@ -93,6 +93,7 @@ function newGame() {
     facilities: { desk: 0, gear: 0, lounge: 0 },
     bonds: {},
     rivals: {},
+    rivalFame: RIVALS.reduce((a, r) => { a[r.name] = r.fame; return a; }, {}),
     royalty: 0,
     project: makeProject(0),
     history: [],
@@ -131,6 +132,10 @@ function load() {
     if (typeof state.royalty !== 'number') state.royalty = 0;
     if (!state.bonds || typeof state.bonds !== 'object') state.bonds = {};
     if (!state.rivals || typeof state.rivals !== 'object') state.rivals = {};
+    if (!state.rivalFame || typeof state.rivalFame !== 'object') {
+      state.rivalFame = {};
+      for (const r of RIVALS) state.rivalFame[r.name] = r.fame;
+    }
     const used = new Set((state.staff || []).map((s) => s.trait).filter(Boolean));
     const spare = TRAIT_NAMES.filter((t) => !used.has(t));
     (state.staff || []).forEach((s) => {
@@ -189,6 +194,16 @@ function tick() {
   state.money -= 300000 + state.staff.length * 140000 + Math.round(state.fans * 20);
   if (state.royalty) state.money += state.royalty;
   state.fans += Math.floor(Math.sqrt(state.fans) * 0.8) + 4;
+  for (const r of RIVALS) {
+    const cur = state.rivalFame[r.name] || r.fame;
+    let gain = 6 + rnd(14);
+    if (Math.random() < 0.06) {
+      const bump = 120 + rnd(260);
+      gain += bump;
+      addFeed(`${r.name}${iGa(r.name)} 신작을 발표했다(명성 +${bump})`, 'rival');
+    }
+    state.rivalFame[r.name] = cur + gain;
+  }
   state.week++;
 
   if (state.week % 7 === 0) state.trend = TRENDS[rnd(TRENDS.length)];
@@ -415,7 +430,7 @@ function ship() {
 
   state.money += revenue;
   state.fans += Math.round(score * 320 * (1 + Math.sqrt(state.fans) / 50));
-  state.fame += score * 9;
+  state.fame += score * 40 + Math.round(Math.sqrt(state.fans) * 1.2);
   p.shipped = true;
   state.history.push({ title: p.title, score, grade, sales, week: state.week });
   state.royalty = state.history.reduce((a, h) => a + Math.round(h.score * 110 * (1 + Math.sqrt(state.fans) / 60)), 0);
@@ -573,7 +588,7 @@ function renderTab() {
       }).join('')
         : '<div class="hrow"><span>아직 관찰 기록이 없습니다. 다음 주를 눌러보세요</span></div>');
   } else {
-    const all = [...RIVALS, { name: '데브 스튜디오', fame: state.fame, me: true }]
+    const all = [...RIVALS.map((r) => ({ name: r.name, fame: state.rivalFame[r.name] || r.fame })), { name: '데브 스튜디오', fame: state.fame, me: true }]
       .sort((a, b) => b.fame - a.fame);
     body.innerHTML = `<div class="hrow"><span>라이벌 랭킹 · 명성</span><span>이번 트렌드 · ${state.trend}</span></div>` +
       all.map((r, i) => `<div class="rk ${r.me ? 'me' : ''}"><i>${i + 1}</i><span>${r.name}</span>
