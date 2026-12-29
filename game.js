@@ -503,10 +503,11 @@ function showCandidates() {
   $('reviewRows').style.display = 'block';
   $('reviewRows').style.gridTemplateColumns = '1fr';
   $('reviewRows').innerHTML = candidates.map((c, i) => `
-    <div style="display:flex;align-items:center;gap:10px;border-bottom:1px dashed rgba(255,225,190,.12);padding:9px 0">
-      <div style="flex:1;min-width:0"><b style="font-size:14px">${c.title}</b>
-        <div style="font-size:11.5px;color:#b9a691;font-weight:800;margin-top:2px">${c.genre} · ${c.platform} · 기본 ${c.bonus}</div>
-        ${c.fit ? '<div style="margin-top:3px"><span style="font-size:10.5px;font-weight:900;color:#08210f;background:linear-gradient(180deg,#a9f0bb,#3fbf6a);padding:2px 7px;border-radius:5px">트렌드 적중 · 판매 +15%</span></div>' : ''}</div>
+    <div class="cand">
+      <div class="cinfo"><b>${c.title}</b>
+        <div class="cmeta">${c.genre} · ${c.platform} · 기본 ${c.bonus}</div>
+        ${c.fit ? '<div class="cfit">트렌드 적중 · 판매 +15%</div>' : ''}
+      </div>
       <button class="btn gold" data-plan="${i}" style="flex:0 0 78px;height:32px;font-size:11.5px">기획</button>
     </div>`).join('');
   $('reviewLines').innerHTML = '장르가 이번 트렌드와 맞으면 판매가 15% 늘어납니다.<br>기본 수치는 명성이 높을수록 커집니다.';
