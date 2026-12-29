@@ -124,7 +124,12 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
   #app{width:100%;height:auto;min-height:100vh;margin:0;padding:8px 8px calc(96px + env(safe-area-inset-bottom));
     display:flex;flex-direction:column;gap:8px;overflow:visible}
   /* HUD */
-  #hud{position:static;width:auto;height:auto;flex-wrap:wrap;gap:8px 12px;padding:9px 11px;row-gap:6px}
+  #hud{position:static;width:auto;height:auto;flex-wrap:nowrap;gap:6px;padding:8px 9px}
+  #hud>div:nth-child(2){flex:0 0 auto;min-width:0}
+  #hud .kv:nth-child(6){display:none}
+  #hud .kv{padding-left:7px}
+  #hud .kv span{font-size:7.5px;letter-spacing:.06em}
+  #hud .kv b{font-size:11.5px}
   #crest{width:26px;height:26px;font-size:13px}
   #hud .disp{font-size:14px}
   #hudWeek{font-size:9px}
