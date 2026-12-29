@@ -241,6 +241,7 @@ function tick() {
 
   if (Math.random() < 0.42 && state.week % 2 === 0) openEvent();
   else if (!pendingEvent) maybeScout();
+  if (state.week % 48 === 0 && !pendingEvent) openYearSettlement(state.week / 48);
   if (state.money < 0) state.money = 0;
 
   save(); render();
@@ -388,6 +389,22 @@ function observeWeek() {
   }
 }
 
+function openYearSettlement(yr) {
+  const from = state.week - 48;
+  const rel = state.history.filter((h) => h.week > from && h.week <= state.week);
+  const best = rel.length ? Math.max(...rel.map((h) => h.score)) : 0;
+  const totalSales = rel.reduce((a, h) => a + h.sales, 0);
+  pendingEvent = { kind: 'year' };
+  try { $('toast').setAttribute('heading', `${yr}년차 결산`); } catch (e) {}
+  $('evTitle').textContent = `${yr}년차 결산`;
+  $('evMsg').textContent = `발매 ${rel.length}편 · 최고 ${best}/10 · 판매 ${fmt(totalSales)}개 · 자금 ₩${fmt(Math.max(0, state.money))} · 팬 ${fmt(state.fans)}명 · 명성 ★${fmt(state.fame)}`;
+  $('evYes').textContent = '확인';
+  $('evNo').style.display = 'none';
+  $('eventWrap').classList.add('on');
+  setTimeout(() => { try { $('toast').arrive(`${yr}년차가 끝났습니다`); } catch (e) {} }, 60);
+  injectAll();
+}
+
 function maybeScout() {
   if (pendingEvent || state.staff.length < 4) return;
   if (state.week - (state.lastScout || 0) < 6) return;
@@ -403,6 +420,7 @@ function maybeScout() {
   $('evMsg').textContent = `"${rival.name}에서 스카우트 제안이 왔어요. 지금보다 40% 더 준다고 합니다." (붙잡기 ₩${fmt(offer)} · 기분 +18 / 보내주기 명성 +25)`;
   $('evYes').textContent = '붙잡기';
   $('evNo').textContent = '보내주기';
+  $('evNo').style.display = '';
   $('eventWrap').classList.add('on');
   setTimeout(() => { try { $('toast').arrive(`${s.name}가 이직 제안을 받았습니다`); } catch (e) {} }, 60);
   injectAll();
@@ -421,6 +439,7 @@ function openEvent() {
   pendingEvent = { kind: 'idea', staff: s, stat: key[0], label: key[1], gain: 5 + rnd(5) };
   $('evYes').textContent = '수락';
   $('evNo').textContent = '보류';
+  $('evNo').style.display = '';
 
   $('toast').setAttribute('heading', idea.t);
   $('evTitle').textContent = `${s.name} · ${s.role} Lv.${s.lvl}`;
@@ -436,6 +455,7 @@ function resolveEvent(accept) {
   pendingEvent = null;
   $('eventWrap').classList.remove('on');
   try { $('toast').dismiss(); } catch (err) {}
+  if (e.kind === 'year') { $('evNo').style.display = ''; save(); render(); return; }
   if (e.kind === 'scout') {
     if (accept) {
       state.money = Math.max(0, state.money - e.offer);
