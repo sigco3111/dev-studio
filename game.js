@@ -55,7 +55,7 @@ let titleCursor = 0;
 function makeProject(i) {
   const t = TITLES[i % TITLES.length];
   const g = GENRES[i % GENRES.length];
-  const base = 10 + Math.round(state?.fame ?? 0 / 50);
+  const base = 10 + Math.round((state?.fame ?? 0) / 50);
   return {
     title: t, genre: g.name, platform: g.platform,
     stats: { fun: base, orig: base, gfx: base, snd: base },
@@ -158,12 +158,12 @@ function train() {
 
 function rest() {
   for (const s of state.staff) s.energy = clamp(s.energy + 26, 0, 100);
-  state.money -= 150000;
+  state.money = Math.max(0, state.money - 150000);
   save(); render();
 }
 
 function ship() {
-  if (state.project.progress < 100) return;
+  if (state.project.progress < 100 || state.project.shipped) return;
   const p = state.project;
   const raw = (p.stats.fun * 1.15 + p.stats.orig * 1.0 + p.stats.gfx * 0.9 + p.stats.snd * 0.85) / 4;
   const score = clamp(Math.round((raw - p.bug * 3.2) / 10), 1, 10);
@@ -175,6 +175,7 @@ function ship() {
   state.money += revenue;
   state.fans += Math.round(score * 320 * (1 + state.fans / 8000));
   state.fame += score * 9;
+  p.shipped = true;
   state.history.push({ title: p.title, score, grade, sales, week: state.week });
 
   $('reviewTitle').textContent = p.title;
@@ -226,7 +227,13 @@ function render() {
   const m = $('meter');
   if (m) { try { m.set(p.progress / 100); } catch (e) { m.value = p.progress; } }
 
-  $('btnShip').disabled = p.progress < 100;
+  const cost = 300000 + state.staff.length * 140000;
+  $('sideCost').textContent = '₩ ' + fmt(cost);
+  $('sideRunway').textContent = Math.max(0, Math.floor(state.money / cost)) + '주';
+  $('sideCount').textContent = state.history.length;
+  $('sideBest').textContent = state.history.length ? Math.max(...state.history.map((h) => h.score)) + '/10' : '-';
+
+  $('btnShip').disabled = p.progress < 100 || !!p.shipped;
   $('btnTrain').disabled = state.money < 800000;
 
   renderTab();
@@ -321,7 +328,8 @@ function boot() {
 
   const auto = $('auto');
   auto.addEventListener('change', (e) => {
-    state.auto = e.detail ? (e.detail.checked ?? false) : !!auto.checked;
+    const d = e.detail;
+    state.auto = (d && typeof d === 'object') ? !!d.checked : (typeof d === 'boolean' ? d : !!auto.checked);
     save();
     if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
     if (state.auto) autoTimer = setInterval(() => { if (!pendingEvent) tick(); }, 2400);

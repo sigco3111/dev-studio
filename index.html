@@ -33,7 +33,7 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
 .kv b{font-size:14px;font-weight:900}
 
 /* 좌: 프로젝트 */
-#projPanel{left:16px;top:80px;width:320px;height:352px;padding:14px 15px}
+#projPanel{left:16px;top:80px;width:320px;height:306px;padding:14px 15px}
 #projTitle{font-size:21px;line-height:1.15;margin:7px 0 4px}
 #projSub{font-size:11px;color:var(--muted);font-weight:800}
 .srow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed rgba(255,225,190,.1)}
@@ -45,7 +45,7 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
 #projFoot{display:flex;gap:6px;margin-top:10px;align-items:center}
 
 /* 좌: 액션 */
-#actRow{position:absolute;left:16px;top:444px;width:320px;display:flex;gap:8px}
+#actRow{position:absolute;left:16px;top:400px;width:320px;display:flex;gap:8px}
 .btn{flex:1;height:38px;border-radius:8px;border:1px solid rgba(255,205,150,.3);background:rgba(44,30,20,.9);
   color:#ffe6c4;font-family:inherit;font-weight:900;font-size:12.5px;letter-spacing:.04em;cursor:pointer;transition:all .14s}
 .btn:hover{background:rgba(70,44,22,.95);border-color:var(--amber);color:#fff}
@@ -55,8 +55,8 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
 
 /* 중앙: 사무실 */
 #stage{position:absolute;left:352px;top:80px;width:740px;height:520px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
-#stage img{position:absolute;left:-14%;top:-8%;width:128%;height:124%;object-fit:cover;filter:sepia(.22) saturate(1.12) brightness(.98)}
-#stage .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,10,8,.35),rgba(13,10,8,.05) 35%,rgba(13,10,8,.55))}
+#stage img{position:absolute;left:-14%;top:-8%;width:128%;height:124%;object-fit:cover;filter:sepia(.18) saturate(1.28) contrast(1.06) brightness(.94)}
+#stage .veil{position:absolute;inset:0;background:radial-gradient(120% 92% at 50% 44%,rgba(13,10,8,0) 34%,rgba(13,10,8,.5) 72%,rgba(13,10,8,.92) 100%),linear-gradient(180deg,rgba(13,10,8,.5),rgba(13,10,8,.05) 30%,rgba(13,10,8,.62))}
 #stage .warm{position:absolute;inset:0;background:linear-gradient(180deg,#ffb066,#ff8a1e);mix-blend-mode:overlay;opacity:.3}
 #stageName{position:absolute;left:14px;bottom:12px;font-size:12px;font-weight:900;color:#ffe9cd;letter-spacing:.04em;
   background:rgba(20,14,11,.7);border:1px solid rgba(255,225,190,.16);border-radius:6px;padding:5px 10px}
@@ -78,12 +78,13 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
 .hrow{display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;padding:6px 8px;border-bottom:1px dashed rgba(255,225,190,.08)}
 
 /* 하단 */
+#sidePanel{left:16px;top:706px;width:320px;height:152px;padding:10px 8px}
 #progCap{position:absolute;left:360px;top:726px;z-index:30;font-size:11px;letter-spacing:.16em;font-weight:900;color:#f3e2cc;
   background:rgba(20,14,11,.74);border:1px solid rgba(255,225,190,.14);border-radius:6px;padding:4px 9px}
 #progCap b{color:#fff;font-size:14px;letter-spacing:0;margin-left:6px}
 #meter{position:absolute;left:356px;top:600px}
-#auto{position:absolute;left:16px;top:492px}
-#autoCap{position:absolute;left:32px;top:600px;font-size:12px;font-weight:900;color:#ffe0b8;letter-spacing:.06em}
+#auto{position:absolute;left:16px;top:452px}
+#autoCap{position:absolute;left:32px;top:562px;font-size:12px;font-weight:900;color:#ffe0b8;letter-spacing:.06em}
 #btnWeek{position:absolute;left:800px;top:640px}
 #btnShip{position:absolute;left:990px;top:640px}
 
@@ -105,7 +106,7 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
 #reviewScore{font-size:56px;font-weight:900;font-style:italic;color:#ffd451;text-shadow:var(--stroke);line-height:1}
 #reviewRows{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;margin:14px 0 6px}
 #reviewRows div{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;border-bottom:1px dashed rgba(255,225,190,.12);padding:5px 0}
-#hint{position:absolute;left:16px;top:660px;width:320px;font-size:11px;line-height:1.6;color:#9c8a76;font-weight:700}
+#hint{position:absolute;left:16px;top:632px;width:320px;font-size:11px;line-height:1.6;color:#9c8a76;font-weight:700}
 </style>
 </head>
 <body>
@@ -150,6 +151,14 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
     <aura-tabs id="tabs" tabs="직원|시장|기록" panels=".|.|."></aura-tabs>
   </div>
   <div id="tabBody"></div>
+
+  <div class="panel" id="sidePanel">
+    <div class="lbl">스튜디오</div>
+    <div class="hrow"><span>주간 비용</span><span class="num" id="sideCost">₩ 0</span></div>
+    <div class="hrow"><span>버틸 수 있는 주</span><span class="num" id="sideRunway">0주</span></div>
+    <div class="hrow"><span>발매한 작품</span><span class="num" id="sideCount">0</span></div>
+    <div class="hrow" style="border:0"><span>최고 평점</span><span class="num" id="sideBest">-</span></div>
+  </div>
 
   <div id="progCap">개발 진행 <b id="progNum">0%</b></div>
   <aura-meter id="meter" value="0"></aura-meter>
