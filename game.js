@@ -570,7 +570,12 @@ function showCandidates() {
       </div>
       <button class="btn gold" data-plan="${i}" style="flex:0 0 78px;height:32px;font-size:11.5px">기획</button>
     </div>`).join('');
-  $('reviewLines').innerHTML = '장르가 이번 트렌드와 맞으면 판매가 15% 늘어납니다.<br>기본 수치는 명성이 높을수록 커집니다.';
+  const lastP = state.history[state.history.length - 1];
+  const bestP = state.history.length ? Math.max(...state.history.map((h) => h.score)) : 0;
+  $('reviewLines').innerHTML =
+    (lastP ? `지난 작품 <b>${lastP.title}</b> ${lastP.score}/10 · ${fmt(lastP.sales)}개 판매<br>` : '') +
+    (state.history.length > 1 ? `최고 평점 <b>${bestP}/10</b> · 발매 <b>${state.history.length}편</b><br>` : '') +
+    '장르가 이번 트렌드와 맞으면 판매가 15% 늘어납니다.<br>기본 수치는 명성이 높을수록 커집니다.';
   $('btnNext').style.display = 'none';
   document.querySelectorAll('#reviewRows [data-plan]').forEach((b) =>
     b.addEventListener('click', () => startProject(candidates[+b.dataset.plan])));
