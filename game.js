@@ -50,6 +50,13 @@ const FACILITIES = [
 ];
 const facLevel = (k) => (state.facilities && state.facilities[k]) || 0;
 const facCost = (f) => Math.round(f.cost * Math.pow(f.growth, facLevel(f.key)));
+const RESEARCH = [
+  { key: 'engine', name: '엔진 연구', desc: '작품 수치 상승 +8%/Lv', cost: 3500000, growth: 2, max: 3 },
+  { key: 'mkt', name: '마케팅 연구', desc: '주간 팬 유입 +12%/Lv', cost: 2800000, growth: 2, max: 3 },
+  { key: 'qa', name: 'QA 자동화', desc: '버그 발생 -18%/Lv', cost: 3000000, growth: 2, max: 3 },
+];
+const resLevel = (k) => (state.research && state.research[k]) || 0;
+const resCost = (r) => Math.round(r.cost * Math.pow(r.growth, resLevel(r.key)));
 const ROLE_LINES = {
   '프로그래머': ['빌드 에러와 씨름했다', '리팩터링을 단행했다', '디버거를 여섯 시간 켜뒀다', '최적화로 프레임 12를 벌었다'],
   '디자이너': ['아이콘 30개를 다시 그렸다', '색 팔레트를 갈아엎었다', 'UI 시안 세 장을 뽑았다', '애니메이션 타이밍을 맞췄다'],
@@ -96,6 +103,9 @@ function newGame() {
     ],
     feed: [],
     facilities: { desk: 0, gear: 0, lounge: 0 },
+    research: { engine: 0, mkt: 0, qa: 0 },
+    lastSettledYear: 0,
+    lastYearSnap: null,
     bonds: {},
     rivals: {},
     rivalFame: RIVALS.reduce((a, r) => { a[r.name] = r.fame; return a; }, {}),
@@ -116,7 +126,7 @@ let titleCursor = 0;
 function makeProject(i) {
   const t = TITLES[i % TITLES.length];
   const g = GENRES[i % GENRES.length];
-  const base = 10 + Math.round((state?.fame ?? 0) / 50);
+  const base = 10 + Math.round(12 * Math.log10(1 + (state?.fame ?? 0)));
   return {
     title: t, genre: g.name, platform: g.platform,
     stats: { fun: base, orig: base, gfx: base, snd: base },
@@ -136,6 +146,14 @@ function load() {
     if (!state || !state.project) return false;
     if (!Array.isArray(state.feed)) state.feed = [];
     if (!state.facilities || typeof state.facilities !== 'object') state.facilities = { desk: 0, gear: 0, lounge: 0 };
+    if (!state.research || typeof state.research !== 'object') state.research = { engine: 0, mkt: 0, qa: 0 };
+    if (typeof state.lastSettledYear !== 'number') state.lastSettledYear = 0;
+    if (state.project && state.project.stats) {
+      for (const k of ['fun', 'orig', 'gfx', 'snd']) {
+        const v = state.project.stats[k];
+        state.project.stats[k] = clamp(Math.round(typeof v === 'number' ? v : 10), 0, 100);
+      }
+    }
     if (typeof state.royalty !== 'number') state.royalty = 0;
     if (!('loan' in state)) state.loan = null;
     if (!state.bonds || typeof state.bonds !== 'object') state.bonds = {};
@@ -179,7 +197,7 @@ function tick() {
     const power = (0.7 + s.lvl * 0.18 + s.energy / 240) * (t.work || 1) * (1 + facLevel('gear') * 0.08) * synergy;
     const role = ROLES.find((r) => r.role === s.role) || ROLES[0];
     for (const [k, w] of Object.entries(role.w)) {
-      p.stats[k] = clamp(Math.round(p.stats[k] + power * w * 3.2 * (t[k] || 1)), 0, 100);
+      p.stats[k] = clamp(Math.round(p.stats[k] + power * w * 3.2 * (t[k] || 1) * (1 + resLevel('engine') * 0.08)), 0, 100);
     }
     s.energy = clamp(Math.round(s.energy - (11 + rnd(5)) * (t.drain || 1) * Math.max(0.5, 1 - facLevel('lounge') * 0.08)), 0, 100);
     s.mood = clamp(Math.round(s.mood * 0.78 + (s.energy * 0.7 + 22) * 0.22 + (t.mood || 0)), 0, 100);
@@ -198,7 +216,7 @@ function tick() {
   const feuding = activePairs('rival');
   const progress = (7 + active * 1.4) * (1 + facLevel('desk') * 0.06) - feuding.length * 1.6;
   p.progress = clamp(p.progress + progress, 0, 100);
-  if (Math.random() < 0.16 + feuding.length * 0.06) p.bug++;
+  if (Math.random() < (0.16 + feuding.length * 0.06) * (1 - resLevel('qa') * 0.18)) p.bug++;
   if (p.progress >= 100) p.weeks = 0; else p.weeks = Math.max(0, p.weeks - 1);
 
   state.money -= 300000 + state.staff.length * 140000 + Math.round(state.fans * 20);
@@ -214,7 +232,7 @@ function tick() {
   } else if (state.money >= 0) {
     state.warnedNeg = false;
   }
-  state.fans += Math.floor(Math.sqrt(state.fans) * 0.8) + 4;
+  state.fans += Math.round((Math.floor(Math.sqrt(state.fans) * 0.8) + 4) * (1 + resLevel('mkt') * 0.12));
   for (const r of RIVALS) {
     const cur = state.rivalFame[r.name] || r.fame;
     let gain = 6 + rnd(14);
@@ -528,6 +546,19 @@ function hire() {
   save(); render();
 }
 
+function buyResearch(key) {
+  const r = RESEARCH.find((x) => x.key === key);
+  if (!r) return;
+  const lv = resLevel(key);
+  if (lv >= r.max) return;
+  const cost = resCost(r);
+  if (state.money < cost) return;
+  state.money -= cost;
+  state.research[key] = lv + 1;
+  addFeed(`${r.name} Lv.${lv + 1} 완료 — ${r.desc.replace('/Lv', '')}`, 'build');
+  save(); render();
+}
+
 function buyFacility(key) {
   const f = FACILITIES.find((x) => x.key === key);
   if (!f || facLevel(key) >= f.max) return;
@@ -601,7 +632,7 @@ function rollCandidates() {
     candidates.push({
       title, genre: g.name, platform: g.platform, tags: g.tags,
       fit: trendFit(title, g.name, g.tags),
-      bonus: 4 + rnd(8) + Math.round(state.fame / 40),
+      bonus: clamp(4 + rnd(8) + Math.round(9 * Math.log10(1 + state.fame)), 4, 46),
     });
   }
 }
@@ -635,7 +666,7 @@ function startProject(c) {
   state.project = {
     title: c.title, genre: c.genre, platform: c.platform,
     tags: c.tags || [],
-    stats: { fun: c.bonus, orig: c.bonus, gfx: c.bonus, snd: c.bonus },
+    stats: (() => { const b = clamp(c.bonus, 4, 46); return { fun: b, orig: b, gfx: b, snd: b }; })(),
     bug: 0, progress: 0, weeks: 12,
   };
   assignGoals();
@@ -753,6 +784,17 @@ function renderTab() {
             style="flex:0 0 96px;height:30px;font-size:11px">${maxed ? '완료' : fmt(cost) + '원'}</button>
         </div>`;
       }).join('') +
+      `<div class="hrow" style="margin-top:6px"><span>기술 연구</span><span>총 Lv.${RESEARCH.reduce((a, r) => a + resLevel(r.key), 0)}</span></div>` +
+      RESEARCH.map((r) => {
+        const lv = resLevel(r.key);
+        const cost = resCost(r);
+        const maxed = lv >= r.max;
+        return `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
+          <span class="nm"><b>${r.name} Lv.${lv}${maxed ? ' (최대)' : ''}</b><i>${r.desc}</i></span>
+          <button class="btn" data-res="${r.key}" ${maxed || state.money < cost ? 'disabled' : ''}
+            style="flex:0 0 96px;height:30px;font-size:11px">${maxed ? '완료' : fmt(cost) + '원'}</button>
+        </div>`;
+      }).join('') +
       `<div class="hrow" style="margin-top:6px"><span>사무실 관찰</span><span>${state.week}주차</span></div>` +
       (f.length ? f.slice(0, 14).map((x) => {
         const c = FEED_HUE[x.kind] || '#e8d5bd';
@@ -775,6 +817,7 @@ function renderTab() {
           `<div class="hrow"><span>1위와 격차</span><span class="num" style="color:#ff9a8a">-${fmt(topGap)}</span></div>`;
       })() +
       `<div class="hrow"><span>주가</span><span class="num">${(1 + state.fame / 500).toFixed(1)}배</span></div>` +
+      `<div class="hrow"><span>기술 연구</span><span class="num">엔진 ${resLevel('engine')} · 마케팅 ${resLevel('mkt')} · QA ${resLevel('qa')}</span></div>` +
       `<div class="hrow" style="margin-top:6px"><span>발매 기록</span><span>${state.history.length}편</span></div>` +
       (state.history.length
         ? (() => {
@@ -793,6 +836,9 @@ function renderTab() {
 function bindRows() {
   document.querySelectorAll('#tabBody [data-fac]').forEach((el) => {
     el.addEventListener('click', () => buyFacility(el.dataset.fac));
+  });
+  document.querySelectorAll('#tabBody [data-res]').forEach((el) => {
+    el.addEventListener('click', () => buyResearch(el.dataset.res));
   });
   document.querySelectorAll('#tabBody [data-loan]').forEach((el) => {
     el.addEventListener('click', () => takeLoan());
@@ -844,7 +890,11 @@ function injectAll() {
 
 function boot() {
   if (!load()) newGame();
-  else render();
+  else {
+    render();
+    // 저장된 프로젝트가 이미 발매된 상태면(발매 직후 새로고침 등) 다음 작품 선택을 다시 띄운다
+    if (state.project && state.project.shipped) setTimeout(showCandidates, 80);
+  }
 
   try {
     window.AuraClash.muted = false;
