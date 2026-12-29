@@ -64,6 +64,16 @@ const SOCIAL_LINES = [
   (a, b) => `${a}${iGa(a)} ${b}의 책상을 정리해줬다`,
 ];
 
+const ALLY_LINES = [
+  (a, b) => `${a}${waGwa(a)} ${b}${iGa(b)} 밤새 같이 버그를 잡았다`,
+  (a, b) => `${a}${iGa(a)} ${b}의 작업물을 보고 감탄했다`,
+  (a, b) => `${a}${waGwa(a)} ${b}${iGa(b)} 손발이 척척 맞았다`,
+];
+const RIVAL_LINES = [
+  (a, b) => `${a}${waGwa(a)} ${b}${iGa(b)} 회의에서 부딪혔다`,
+  (a, b) => `${a}${iGa(a)} ${b}의 방식을 두고 한마디 했다`,
+  (a, b) => `${a}${waGwa(a)} ${b}${iGa(b)} 자리 배치 때문에 신경전을 벌였다`,
+];
 const bondKey = (a, b) => [a, b].sort().join('|');
 let state = null;
 let autoTimer = null;
@@ -82,6 +92,7 @@ function newGame() {
     feed: [],
     facilities: { desk: 0, gear: 0, lounge: 0 },
     bonds: {},
+    rivals: {},
     royalty: 0,
     project: makeProject(0),
     history: [],
@@ -119,6 +130,7 @@ function load() {
     if (!state.facilities || typeof state.facilities !== 'object') state.facilities = { desk: 0, gear: 0, lounge: 0 };
     if (typeof state.royalty !== 'number') state.royalty = 0;
     if (!state.bonds || typeof state.bonds !== 'object') state.bonds = {};
+    if (!state.rivals || typeof state.rivals !== 'object') state.rivals = {};
     const used = new Set((state.staff || []).map((s) => s.trait).filter(Boolean));
     const spare = TRAIT_NAMES.filter((t) => !used.has(t));
     (state.staff || []).forEach((s) => {
@@ -159,8 +171,10 @@ function tick() {
     s.mood = clamp(Math.round(s.mood * 0.78 + (s.energy * 0.7 + 22) * 0.22 + (t.mood || 0)), 0, 100);
   }
 
-  p.progress = clamp(p.progress + (7 + active * 1.4) * (1 + facLevel('desk') * 0.06), 0, 100);
-  if (Math.random() < 0.16) p.bug++;
+  const feuding = activePairs('rival');
+  const progress = (7 + active * 1.4) * (1 + facLevel('desk') * 0.06) - feuding.length * 1.6;
+  p.progress = clamp(p.progress + progress, 0, 100);
+  if (Math.random() < 0.16 + feuding.length * 0.06) p.bug++;
   if (p.progress >= 100) p.weeks = 0; else p.weeks = Math.max(0, p.weeks - 1);
 
   state.money -= 300000 + state.staff.length * 140000;
@@ -194,6 +208,48 @@ function bestBond(s) {
   }
   return best;
 }
+function activePairs(kind) {
+  const map = kind === 'rival' ? (state.rivals || {}) : null;
+  if (!map) return [];
+  const out = [];
+  for (const s of state.staff) {
+    if (s.energy < 15) continue;
+    for (const o of state.staff) {
+      if (o.name <= s.name || o.energy < 15) continue;
+      const k = bondKey(s.name, o.name);
+      if (map[k] && state.week - map[k] <= 8) out.push({ a: s, b: o, k });
+    }
+  }
+  return out;
+}
+function rivalOf(s) {
+  for (const o of state.staff) {
+    if (o.name === s.name) continue;
+    const k = bondKey(s.name, o.name);
+    if (state.rivals && state.rivals[k] && state.week - state.rivals[k] <= 8) return { name: o.name, v: bondOf(s.name, o.name) };
+  }
+  return null;
+}
+function relationBeat(alive) {
+  if (!state.rivals) state.rivals = {};
+  if (alive.length < 2) return;
+  const s = alive[rnd(alive.length)];
+  let o = alive[rnd(alive.length)];
+  if (o === s) o = alive[(alive.indexOf(s) + 1) % alive.length];
+  if (o === s) return;
+  const k = bondKey(s.name, o.name);
+  const v = bondOf(s.name, o.name);
+  if (v >= 52 && Math.random() < 0.5) {
+    s.mood = clamp(s.mood + 3, 0, 100);
+    o.mood = clamp(o.mood + 3, 0, 100);
+    if (!state.rivals[k]) addFeed(ALLY_LINES[rnd(ALLY_LINES.length)](s.name, o.name), 'social');
+  } else if (v <= 24 && Math.random() < 0.42) {
+    state.rivals[k] = state.week;
+    s.mood = clamp(s.mood - 4, 0, 100);
+    o.mood = clamp(o.mood - 4, 0, 100);
+    addFeed(RIVAL_LINES[rnd(RIVAL_LINES.length)](s.name, o.name), 'rival');
+  }
+}
 function bumpBonds() {
   if (!state.bonds) state.bonds = {};
   const names = state.staff.map((x) => x.name);
@@ -215,6 +271,7 @@ function observeWeek() {
   bumpBonds();
   const alive = state.staff.filter((s) => s.energy >= 15);
   if (!alive.length) return;
+  if (Math.random() < 0.55) relationBeat(alive);
   const n = 1 + (Math.random() < 0.45 ? 1 : 0);
   for (let i = 0; i < n; i++) {
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -465,7 +522,7 @@ function renderTab() {
       <div class="prow" data-i="${i}" style="cursor:pointer" title="카메라 추적">
         <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
         <span class="nm"><b>${s.name} · ${s.role} Lv.${s.lvl}</b>
-          <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'}${(() => { const b = bestBond(s); return b && b.v >= 40 ? ` · <span style="color:#ffb04a">단짝 ${b.name} ${b.v}</span>` : ''; })()}</i></span>
+          <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'}${(() => { const b = bestBond(s); return b && b.v >= 40 ? ` · <span style="color:#ffb04a">단짝 ${b.name} ${b.v}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? ` · <span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}</i></span>
         <span class="en"><i style="width:${s.energy}%"></i></span>
       </div>`).join('');
   } else if (tabIndex === 1) {
