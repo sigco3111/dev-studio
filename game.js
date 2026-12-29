@@ -209,7 +209,10 @@ const rnd = (n) => Math.floor(Math.random() * n);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function tick() {
-  if (!state || pendingEvent || $('modal').classList.contains('on')) return;
+  if (!state) return;
+  // 이벤트 플래그만 남고 화면이 닫힌 상태(새로고침·렌더 타이밍)면 스스로 풀어준다
+  if (pendingEvent && !$('eventWrap').classList.contains('on')) pendingEvent = null;
+  if (pendingEvent || $('modal').classList.contains('on')) return;
   const p = state.project;
   let active = 0;
 
@@ -433,8 +436,11 @@ function observeWeek() {
   if (!state.feed) state.feed = [];
   bumpBonds();
   const alive = state.staff.filter((s) => s.energy >= 15);
-  if (!alive.length) return;
-  if (!makeupBeat(alive) && Math.random() < 0.55) relationBeat(alive);
+  // 전원이 지쳐도 사무실은 조용히 굴러간다: 관계 이벤트는 전체 인원으로 계속 돌린다
+  const pool = alive.length ? alive : state.staff;
+  if (!pool.length) return;
+  if (!alive.length) addFeed('전원이 지쳐 사무실이 조용하다 — 휴식이 필요하다', 'rival');
+  if (!makeupBeat(pool) && Math.random() < 0.55) relationBeat(pool);
   const n = 1 + (Math.random() < 0.45 ? 1 : 0);
   for (let i = 0; i < n; i++) {
     for (let attempt = 0; attempt < 5; attempt++) {
