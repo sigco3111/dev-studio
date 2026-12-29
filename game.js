@@ -219,7 +219,7 @@ function tick() {
   if (Math.random() < (0.16 + feuding.length * 0.06) * (1 - resLevel('qa') * 0.18)) p.bug++;
   if (p.progress >= 100) p.weeks = 0; else p.weeks = Math.max(0, p.weeks - 1);
 
-  state.money -= 300000 + state.staff.length * 140000 + Math.round(state.fans * 20);
+  state.money -= weeklyCost();
   if (state.royalty) state.money += state.royalty;
   if (loanActive()) {
     state.money -= state.loan.weekly;
@@ -687,6 +687,12 @@ function fmt(n) { return n.toLocaleString('ko-KR'); }
 
 const LOAN = { amount: 3000000, weekly: 200000, weeks: 18 };
 function loanActive() { return !!(state.loan && state.loan.left > 0); }
+// 급여는 직원 레벨에 따라, 운영비는 팬 규모에 따라 늘어난다
+const staffSalary = (s) => Math.round(140000 * (1 + Math.max(0, (s.lvl || 1) - 3) * 0.09));
+const salaryTotal = () => state.staff.reduce((a, s) => a + staffSalary(s), 0);
+function weeklyCost() {
+  return 300000 + salaryTotal() + Math.round(state.fans * 40) + (loanActive() ? state.loan.weekly : 0);
+}
 function takeLoan() {
   if (loanActive() || state.money >= 1000000) return;
   state.money += LOAN.amount;
@@ -723,7 +729,7 @@ function render() {
   const m = $('meter');
   if (m) { try { m.set(p.progress / 100); } catch (e) { m.value = p.progress; } }
 
-  const cost = 300000 + state.staff.length * 140000 + (loanActive() ? state.loan.weekly : 0);
+  const cost = weeklyCost();
   $('sideCost').textContent = '₩ ' + fmt(cost);
   $('sideRunway').textContent = Math.max(0, Math.floor(state.money / cost)) + '주';
   $('sideCount').textContent = state.history.length;
@@ -748,7 +754,7 @@ function renderTab() {
     const full = state.staff.length >= 8;
     const hc = hireCost();
     body.innerHTML = `<div class="hrow" style="align-items:center;gap:8px">
-        <span>직원 ${state.staff.length}명 · 주당 급여 ₩${fmt(state.staff.length * 140000)}</span>
+        <span>직원 ${state.staff.length}명 · 주당 급여 ₩${fmt(salaryTotal())}</span>
         <button class="btn" id="btnHire" ${full || state.money < hc ? 'disabled' : ''}
           style="flex:0 0 104px;height:28px;font-size:11px">${full ? '정원' : '고용 ' + fmt(hc) + '원'}</button>
       </div>` + state.staff.map((s, i) => `
