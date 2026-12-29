@@ -813,6 +813,14 @@ function render() {
   const mn = $('mProgNum'); if (mn) mn.textContent = Math.round(p.progress) + '%';
   const ms = $('mShip'); if (ms) ms.disabled = p.progress < 100 || !!p.shipped;
 
+  const hintEl = $('hint');
+  if (hintEl && state.staff.length) {
+    const avgE = state.staff.reduce((a, x) => a + x.energy, 0) / state.staff.length;
+    hintEl.innerHTML = avgE < 20
+      ? '직원들이 지쳤습니다. <b>휴식</b>을 눌러 기운을 회복하세요.'
+      : '다음 주를 누르면 한 주가 지나갑니다.<br>직원 기운이 떨어지면 휴식으로 회복시키세요.';
+  }
+
   renderTab();
   bindRows();
   injectAll();
