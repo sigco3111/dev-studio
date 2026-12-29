@@ -185,6 +185,7 @@ function tick() {
     }
   }
 
+  checkGoals();
   const feuding = activePairs('rival');
   const progress = (7 + active * 1.4) * (1 + facLevel('desk') * 0.06) - feuding.length * 1.6;
   p.progress = clamp(p.progress + progress, 0, 100);
@@ -217,6 +218,29 @@ function tick() {
 }
 
 function xpNeed(s) { return 8 + s.lvl * 2; }
+const STAT_NAME = { fun: '재미', orig: '독창성', gfx: '그래픽', snd: '사운드' };
+function assignGoals() {
+  const p = state.project;
+  if (!p) return;
+  for (const s of state.staff) {
+    const role = ROLES.find((r) => r.role === s.role) || ROLES[0];
+    const key = Object.entries(role.w).sort((a, b) => b[1] - a[1])[0][0];
+    s.goal = { k: key, target: clamp(p.stats[key] + 14 + rnd(10), 10, 100), done: false };
+  }
+}
+function checkGoals() {
+  const p = state.project;
+  if (!p) return;
+  for (const s of state.staff) {
+    if (!s.goal || s.goal.done || s.energy < 15) continue;
+    if (p.stats[s.goal.k] >= s.goal.target) {
+      s.goal.done = true;
+      s.mood = clamp(s.mood + 12, 0, 100);
+      state.fame += 25;
+      addFeed(`${s.name}${iGa(s.name)} 개인 목표 달성 — ${STAT_NAME[s.goal.k]} ${s.goal.target}`, 'growth');
+    }
+  }
+}
 const FEED_HUE = { growth: '#8fd0ff', rival: '#ff8a94', social: '#ffc24a', build: '#8fe0a0', trait: '#d9c7b2', work: '#e8d5bd' };
 function moodLabel(m) {
   return m >= 80 ? '신남' : m >= 60 ? '좋음' : m >= 40 ? '보통' : m >= 20 ? '지침' : '방전';
@@ -490,6 +514,7 @@ function startProject(c) {
     stats: { fun: c.bonus, orig: c.bonus, gfx: c.bonus, snd: c.bonus },
     bug: 0, progress: 0, weeks: 12,
   };
+  assignGoals();
   $('modal').classList.remove('on');
   $('reviewScore').style.display = '';
   $('reviewRows').style.display = '';
@@ -564,7 +589,7 @@ function renderTab() {
       <div class="prow" data-i="${i}" style="cursor:pointer" title="카메라 추적">
         <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
         <span class="nm"><b>${s.name} · ${s.role} Lv.${s.lvl}</b>
-          <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'} · <span style="color:#8fd0ff">성장 ${Math.round((s.xp || 0) / xpNeed(s) * 100)}%</span>${(() => { const b = bestBond(s); return b && b.v >= 40 ? ` · <span style="color:#ffb04a">단짝 ${b.name} ${b.v}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? ` · <span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}</i></span>
+          <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'} · <span style="color:#8fd0ff">성장 ${Math.round((s.xp || 0) / xpNeed(s) * 100)}%</span>${(() => { const b = bestBond(s); return b && b.v >= 40 ? ` · <span style="color:#ffb04a">단짝 ${b.name} ${b.v}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? ` · <span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}${s.goal ? ` · <span style="color:${s.goal.done ? '#8fe0a0' : '#c9b6ff'}">${s.goal.done ? '목표 달성' : '목표 ' + STAT_NAME[s.goal.k] + ' ' + s.goal.target}</span>` : ''}</i></span>
         <span class="en"><i style="width:${s.energy}%"></i></span>
       </div>`).join('');
   } else if (tabIndex === 1) {
