@@ -720,6 +720,14 @@ function renderTab() {
     body.innerHTML = `<div class="hrow"><span>라이벌 랭킹 · 명성</span><span>이번 트렌드 · ${state.trend}</span></div>` +
       all.map((r, i) => `<div class="rk ${r.me ? 'me' : ''}"><i>${i + 1}</i><span>${r.name}</span>
         <span class="sc num">${fmt(r.fame)}</span></div>`).join('') +
+      (() => {
+        const myIdx = all.findIndex((r) => r.me);
+        const topGap = all[0].fame - state.fame;
+        if (myIdx === 0) return `<div class="hrow"><span>순위</span><span class="num" style="color:#a9f0bb">1위 · 선두</span></div>`;
+        const nextGap = all[myIdx - 1].fame - state.fame;
+        return `<div class="hrow"><span>다음 순위까지</span><span class="num">+${fmt(nextGap)}</span></div>` +
+          `<div class="hrow"><span>1위와 격차</span><span class="num" style="color:#ff9a8a">-${fmt(topGap)}</span></div>`;
+      })() +
       `<div class="hrow"><span>주가</span><span class="num">${(1 + state.fame / 500).toFixed(1)}배</span></div>` +
       `<div class="hrow" style="margin-top:6px"><span>발매 기록</span><span>${state.history.length}편</span></div>` +
       (state.history.length
