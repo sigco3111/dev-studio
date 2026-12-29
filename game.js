@@ -381,10 +381,10 @@ function observeWeek() {
 }
 
 function maybeScout() {
-  if (pendingEvent || state.staff.length < 5) return;
-  if (state.week - (state.lastScout || 0) < 10) return;
-  const cands = state.staff.filter((s) => s.mood < 42);
-  if (!cands.length || Math.random() > 0.18) return;
+  if (pendingEvent || state.staff.length < 4) return;
+  if (state.week - (state.lastScout || 0) < 6) return;
+  const cands = state.staff.filter((s) => s.mood < 50);
+  if (!cands.length || Math.random() > 0.28) return;
   const s = cands[rnd(cands.length)];
   const rival = RIVALS[rnd(RIVALS.length)];
   const offer = 400000 + rnd(3) * 100000;
@@ -530,10 +530,19 @@ function ship() {
   $('reviewRows').innerHTML = STAT_KEYS.map(([k, n]) =>
     `<div><span>${n}</span><b>${p.stats[k]}</b></div>`).join('') +
     `<div><span>버그</span><b>${p.bug}</b></div><div><span>등급</span><b style="color:${gmeta[0]}">${grade}</b></div>`;
+  const prevH = state.history.length > 1 ? state.history[state.history.length - 2] : null;
+  const prevBest = state.history.length > 1 ? Math.max(...state.history.slice(0, -1).map((h) => h.score)) : 0;
+  let cmp = '';
+  if (prevH && score > prevBest) cmp = `자체 최고 기록 — 지난 최고 ${prevBest}/10을 넘었습니다`;
+  else if (prevH) {
+    const d = score - prevH.score;
+    cmp = `지난 작품 ${prevH.title} ${prevH.score}/10 대비 ${d > 0 ? '+' + d : d === 0 ? '동일' : d}`;
+  }
   $('reviewLines').innerHTML =
     `<div class="gwrap"><span class="gline" style="color:${gmeta[0]}">${gmeta[1]}</span></div>` +
     `판매 <b>${sales.toLocaleString()}</b>개 · 매출 <b>₩${revenue.toLocaleString()}</b><br>` +
-    `팬 <b>${state.fans.toLocaleString()}</b>명 · 명성 <b>★${state.fame.toLocaleString()}</b>`;
+    `팬 <b>${state.fans.toLocaleString()}</b>명 · 명성 <b>★${state.fame.toLocaleString()}</b>` +
+    (cmp ? `<div class="cmp">${cmp}</div>` : '');
   $('modal').classList.add('on');
   save(); render();
 }
