@@ -313,6 +313,30 @@ function boot() {
   setTimeout(injectAll, 400);
   setTimeout(injectAll, 1200);
 
+  const frame = $('officeFrame');
+  if (frame) {
+    const skin = () => {
+      try {
+        const d = frame.contentDocument;
+        if (!d || !d.head) return;
+        if (!d.getElementById('game-skin')) {
+          const st = d.createElement('style');
+          st.id = 'game-skin';
+          st.textContent = 'body{background:#15100d!important}' +
+            'body>*:not(#view):not(#load){display:none!important}' +
+            '#view{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}';
+          d.head.appendChild(st);
+        }
+        const intro = d.querySelector('#intro button, dialog button, .card button');
+        if (intro && !intro.__clicked) { intro.__clicked = 1; intro.click(); }
+      } catch (e) {}
+    };
+    frame.addEventListener('load', skin);
+    let n = 0;
+    const t = setInterval(() => { skin(); if (++n > 24) clearInterval(t); }, 700);
+    skin();
+  }
+
   $('btnWeek').addEventListener('click', () => tick());
   $('btnShip').addEventListener('click', () => ship());
   $('btnTrain').addEventListener('click', () => train());

@@ -55,8 +55,8 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
 
 /* 중앙: 사무실 */
 #stage{position:absolute;left:352px;top:80px;width:740px;height:520px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
-#stage img{position:absolute;left:-14%;top:-8%;width:128%;height:124%;object-fit:cover;filter:sepia(.18) saturate(1.28) contrast(1.06) brightness(.94)}
-#stage .veil{position:absolute;inset:0;background:radial-gradient(120% 92% at 50% 44%,rgba(13,10,8,0) 34%,rgba(13,10,8,.5) 72%,rgba(13,10,8,.92) 100%),linear-gradient(180deg,rgba(13,10,8,.5),rgba(13,10,8,.05) 30%,rgba(13,10,8,.62))}
+#stage iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#15100d}
+#stage .veil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 92% at 50% 44%,rgba(13,10,8,0) 44%,rgba(13,10,8,.38) 78%,rgba(13,10,8,.8) 100%),linear-gradient(180deg,rgba(13,10,8,.34),rgba(13,10,8,0) 26%,rgba(13,10,8,.42))}
 #stage .warm{position:absolute;inset:0;background:linear-gradient(180deg,#ffb066,#ff8a1e);mix-blend-mode:overlay;opacity:.3}
 #stageName{position:absolute;left:14px;bottom:12px;font-size:12px;font-weight:900;color:#ffe9cd;letter-spacing:.04em;
   background:rgba(20,14,11,.7);border:1px solid rgba(255,225,190,.16);border-radius:6px;padding:5px 10px}
@@ -141,9 +141,8 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
   </div>
 
   <div id="stage">
-    <img src="./assets/office.png" alt="사무실">
+    <iframe id="officeFrame" src="./office/index.html" title="사무실 3D"></iframe>
     <div class="veil"></div>
-    <div class="warm"></div>
     <div id="stageName">개발실 · 4월 2주</div>
   </div>
 
