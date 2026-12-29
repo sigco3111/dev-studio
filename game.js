@@ -56,6 +56,32 @@ const RESEARCH = [
   { key: 'qa', name: 'QA 자동화', desc: '버그 발생 -18%/Lv', cost: 3000000, growth: 2, max: 3 },
 ];
 const resLevel = (k) => (state.research && state.research[k]) || 0;
+const MILESTONES = [
+  { key: 'firstRelease', label: '첫 작품 발매', test: () => state.history.length >= 1 },
+  { key: 'sales1m', label: '누적 판매 100만 개', test: () => state.history.reduce((a, h) => a + h.sales, 0) >= 1000000 },
+  { key: 'fans10k', label: '팬 1만 명', test: () => state.fans >= 10000 },
+  { key: 'fans100k', label: '팬 10만 명', test: () => state.fans >= 100000 },
+  { key: 'fans1m', label: '팬 100만 명', test: () => state.fans >= 1000000 },
+  { key: 'fame1k', label: '명성 ★1,000', test: () => state.fame >= 1000 },
+  { key: 'fame10k', label: '명성 ★10,000', test: () => state.fame >= 10000 },
+  { key: 'rank1', label: '랭킹 1위 등극', test: () => RIVALS.every((r) => state.fame > (state.rivalFame[r.name] || r.fame)) },
+  { key: 'staff8', label: '직원 8명', test: () => state.staff.length >= 8 },
+  { key: 'master', label: '전설 등급 작품', test: () => state.history.some((h) => h.score >= 9) },
+  { key: 'resMax', label: '연구 한 분야 최대', test: () => RESEARCH.some((r) => resLevel(r.key) >= r.max) },
+];
+function checkMilestones() {
+  if (!state.milestones) state.milestones = [];
+  const have = new Set(state.milestones.map((m) => m.key));
+  for (const m of MILESTONES) {
+    if (have.has(m.key)) continue;
+    let hit = false;
+    try { hit = m.test(); } catch (e) {}
+    if (hit) {
+      state.milestones.push({ key: m.key, label: m.label, week: state.week });
+      addFeed(`연혁 — ${m.label} 달성(${state.week}주차)`, 'growth');
+    }
+  }
+}
 const resCost = (r) => Math.round(r.cost * Math.pow(r.growth, resLevel(r.key)));
 const ROLE_LINES = {
   '프로그래머': ['빌드 에러와 씨름했다', '리팩터링을 단행했다', '디버거를 여섯 시간 켜뒀다', '최적화로 프레임 12를 벌었다'],
@@ -104,6 +130,7 @@ function newGame() {
     feed: [],
     facilities: { desk: 0, gear: 0, lounge: 0 },
     research: { engine: 0, mkt: 0, qa: 0 },
+    milestones: [],
     lastSettledYear: 0,
     lastYearSnap: null,
     bonds: {},
@@ -147,6 +174,7 @@ function load() {
     if (!Array.isArray(state.feed)) state.feed = [];
     if (!state.facilities || typeof state.facilities !== 'object') state.facilities = { desk: 0, gear: 0, lounge: 0 };
     if (!state.research || typeof state.research !== 'object') state.research = { engine: 0, mkt: 0, qa: 0 };
+    if (!Array.isArray(state.milestones)) state.milestones = [];
     if (typeof state.lastSettledYear !== 'number') state.lastSettledYear = 0;
     if (state.project && state.project.stats) {
       for (const k of ['fun', 'orig', 'gfx', 'snd']) {
@@ -255,6 +283,7 @@ function tick() {
     addFeed(`${yr}년차 결산 — 발매 ${yearReleases.length}편 · 최고 ${bestYear}/10 · 자금 ₩${fmt(Math.max(0, state.money))} · 팬 ${fmt(state.fans)}명`, 'growth');
   }
 
+  checkMilestones();
   observeWeek();
 
   if (Math.random() < 0.42 && state.week % 2 === 0) openEvent();
@@ -836,7 +865,16 @@ function renderTab() {
               <span>${h.title}</span><span class="num">${h.score}/10 · ${fmt(h.sales)}개</span></div>`).join('') +
               (older.length ? `<div class="hrow"><span>이전 ${older.length}편 평균</span><span class="num">${avg.toFixed(1)}/10</span></div>` : '');
           })()
-        : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>');
+        : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>') +
+      (() => {
+        const ms = (state.milestones || []).slice().reverse();
+        const next = MILESTONES.filter((m) => !ms.some((x) => x.key === m.key))[0];
+        return `<div class="hrow" style="margin-top:6px"><span>연혁</span><span>${ms.length}/${MILESTONES.length}</span></div>` +
+          (ms.length ? ms.slice(0, 6).map((m) => `<div class="hrow">
+            <span style="color:#8fe0a0">${m.label}</span><span class="num">${m.week}주</span></div>`).join('')
+            : '<div class="hrow"><span style="color:#b9a691">아직 달성한 연혁이 없습니다</span></div>') +
+          (next ? `<div class="hrow"><span style="color:#b9a691">다음 목표</span><span style="color:#c9b6ff">${next.label}</span></div>` : '');
+      })();
   }
 }
 
