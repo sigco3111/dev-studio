@@ -237,14 +237,15 @@ function render() {
   $('btnTrain').disabled = state.money < 800000;
 
   renderTab();
+  bindRows();
   injectAll();
 }
 
 function renderTab() {
   const body = $('tabBody');
   if (tabIndex === 0) {
-    body.innerHTML = state.staff.map((s) => `
-      <div class="prow">
+    body.innerHTML = state.staff.map((s, i) => `
+      <div class="prow" data-i="${i}" style="cursor:pointer" title="카메라 추적">
         <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
         <span class="nm"><b>${s.name} · ${s.role} Lv.${s.lvl}</b>
           <i>${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'}</i></span>
@@ -263,6 +264,15 @@ function renderTab() {
           <span>${h.title}</span><span class="num">${h.score}/10 · ${fmt(h.sales)}장</span></div>`).join('')
       : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>';
   }
+}
+
+function bindRows() {
+  document.querySelectorAll('#tabBody .prow').forEach((el) => {
+    el.addEventListener('click', () => {
+      const i = +el.dataset.i;
+      if (window.__followAgent) window.__followAgent(i);
+    });
+  });
 }
 
 /* ---------- aura-clash 연결 ---------- */
@@ -336,6 +346,40 @@ function boot() {
     const t = setInterval(() => { skin(); if (++n > 24) clearInterval(t); }, 700);
     skin();
   }
+
+  const officeApi = () => { try { const w = $('officeFrame').contentWindow; return (w && w.office) || null; } catch (e) { return null; } };
+
+  const setCamBtn = (id) => {
+    ['camOverview', 'camTop', 'camFree'].forEach((b) => $(b).classList.toggle('on', b === id));
+  };
+  const followOff = () => {
+    $('followBadge').hidden = true;
+    try { const o = officeApi(); if (o) { o.select(null); o.ui && o.ui.setFollow && o.ui.setFollow(false); } } catch (e) {}
+  };
+  $('camOverview').addEventListener('click', () => { followOff(); const o = officeApi(); if (o) o.view('overview'); setCamBtn('camOverview'); });
+  $('camTop').addEventListener('click', () => {
+    followOff();
+    const o = officeApi();
+    if (o) o.look([10.9, 19, 5.11], [10.9, 0, 5.1], 2.6);
+    setCamBtn('camTop');
+  });
+  $('camFree').addEventListener('click', () => { followOff(); setCamBtn('camFree'); });
+  $('followOff').addEventListener('click', () => { followOff(); setCamBtn('camFree'); });
+
+  const followAgent = (i) => {
+    const o = officeApi();
+    if (!o || !o.agents) return;
+    const a = o.agents[i];
+    if (!a) return;
+    try {
+      o.select(a);
+      $('followName').textContent = (state.staff[i] ? state.staff[i].name + ' · ' : '') + (a.name || '직원');
+      $('followBadge').hidden = false;
+      setCamBtn('camFree');
+    } catch (e) {}
+  };
+
+  window.__followAgent = followAgent;
 
   $('btnWeek').addEventListener('click', () => tick());
   $('btnShip').addEventListener('click', () => ship());
