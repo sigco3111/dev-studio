@@ -27,6 +27,30 @@ const RIVALS = [
   { name: '달팽이 스튜디오', fame: 3260 },
 ];
 
+const TRAITS = {
+  '야행성': { work: 1.06, drain: 1.1, mood: 0, line: ['새벽까지 코드를 붙잡고 있었다', '낮잠을 30분 잤다'] },
+  '커피 러버': { work: 1.02, drain: 1.0, mood: 2, line: ['커피를 네 잔째 내렸다', '탕비실 원두를 갈았다'] },
+  '완벽주의': { work: 0.94, drain: 1.0, bug: -0.05, mood: -1, line: ['픽셀 하나를 고치고 다시 봤다', '체크리스트를 세 번 읽었다'] },
+  '장인': { work: 1.0, drain: 1.05, gfx: 1.2, snd: 1.15, mood: 0, line: ['붓을 새로 깎았다', '사운드를 두 번 다시 뽑았다'] },
+  '아이디어 뱅크': { work: 1.0, drain: 1.0, orig: 1.18, mood: 1, line: ['메모지에 아이디어를 12개 적었다', '화이트보드를 다 채웠다'] },
+  '분위기 메이커': { work: 1.0, drain: 0.95, mood: 3, line: ['회의실에 간식을 돌렸다', '농담에 다들 웃었다'] },
+  '승부사': { work: 1.1, drain: 1.15, mood: 0, line: ['랭킹표를 다시 봤다', '경쟁작을 뜯어봤다'] },
+  '느긋한': { work: 0.95, drain: 0.8, mood: 3, line: ['창밖을 한참 봤다', '차를 우려 마셨다'] },
+};
+const TRAIT_NAMES = Object.keys(TRAITS);
+const ROLE_LINES = {
+  '프로그래머': ['빌드 에러와 씨름했다', '리팩터링을 단행했다', '디버거를 여섯 시간 켜뒀다', '최적화로 프레임 12를 벌었다'],
+  '디자이너': ['아이콘 30개를 다시 그렸다', '색 팔레트를 갈아엎었다', 'UI 시안 세 장을 뽑았다', '애니메이션 타이밍을 맞췄다'],
+  '기획자': ['기획서 12페이지를 고쳤다', '튜토리얼 흐름을 다시 짰다', '유저 피드백을 40개 읽었다', '밸런스 표를 새로 만들었다'],
+  '사운드': ['효과음 60개를 녹음했다', '배경음을 다시 뽑았다', '헤드폰을 끼고 믹싱했다', '무음 구간을 찾아냈다'],
+};
+const SOCIAL_LINES = [
+  (a, b) => `${a}와 ${b}가 점심을 같이 먹었다`,
+  (a, b) => `${a}가 ${b}에게 아이디어를 설명했다`,
+  (a, b) => `${a}와 ${b}가 퇴근길에 게임 이야기를 했다`,
+  (a, b) => `${a}가 ${b}의 책상을 정리해줬다`,
+];
+
 let state = null;
 let autoTimer = null;
 let pendingEvent = null;
@@ -36,11 +60,12 @@ function newGame() {
   state = {
     week: 1, money: 12480000, fans: 0, fame: 0,
     staff: [
-      { name: '미나', role: '프로그래머', lvl: 7, energy: 82, hue: '#ffd451' },
-      { name: '도현', role: '디자이너', lvl: 5, energy: 64, hue: '#ff8a5c' },
-      { name: '서연', role: '기획자', lvl: 9, energy: 90, hue: '#6ad39a' },
-      { name: '준', role: '사운드', lvl: 3, energy: 71, hue: '#9a8cff' },
+      { name: '미나', role: '프로그래머', lvl: 7, energy: 82, hue: '#ffd451', trait: '야행성', mood: 68 },
+      { name: '도현', role: '디자이너', lvl: 5, energy: 64, hue: '#ff8a5c', trait: '완벽주의', mood: 54 },
+      { name: '서연', role: '기획자', lvl: 9, energy: 90, hue: '#6ad39a', trait: '아이디어 뱅크', mood: 76 },
+      { name: '준', role: '사운드', lvl: 3, energy: 71, hue: '#9a8cff', trait: '커피 러버', mood: 61 },
     ],
+    feed: [],
     project: makeProject(0),
     history: [],
     auto: false,
@@ -72,7 +97,18 @@ function load() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return false;
     state = JSON.parse(raw);
-    return !!state && !!state.project;
+    if (!state || !state.project) return false;
+    if (!Array.isArray(state.feed)) state.feed = [];
+    const used = new Set((state.staff || []).map((s) => s.trait).filter(Boolean));
+    const spare = TRAIT_NAMES.filter((t) => !used.has(t));
+    (state.staff || []).forEach((s) => {
+      if (!s.trait) {
+        const pick = spare.length ? spare.splice(Math.floor(Math.random() * spare.length), 1)[0] : TRAIT_NAMES[Math.floor(Math.random() * TRAIT_NAMES.length)];
+        s.trait = pick;
+      }
+      if (typeof s.mood !== 'number') s.mood = 60;
+    });
+    return true;
   } catch (e) { return false; }
 }
 
@@ -86,14 +122,19 @@ function tick() {
   let active = 0;
 
   for (const s of state.staff) {
-    if (s.energy < 15) continue;
+    const t = TRAITS[s.trait] || {};
+    if (s.energy < 15) {
+      s.mood = clamp(Math.round(s.mood * 0.85 + 4), 0, 100);
+      continue;
+    }
     active++;
-    const power = 0.7 + s.lvl * 0.18 + s.energy / 240;
+    const power = (0.7 + s.lvl * 0.18 + s.energy / 240) * (t.work || 1);
     const role = ROLES.find((r) => r.role === s.role) || ROLES[0];
     for (const [k, w] of Object.entries(role.w)) {
-      p.stats[k] = clamp(Math.round(p.stats[k] + power * w * 3.2), 0, 100);
+      p.stats[k] = clamp(Math.round(p.stats[k] + power * w * 3.2 * (t[k] || 1)), 0, 100);
     }
-    s.energy = clamp(s.energy - (11 + rnd(5)), 0, 100);
+    s.energy = clamp(Math.round(s.energy - (11 + rnd(5)) * (t.drain || 1)), 0, 100);
+    s.mood = clamp(Math.round(s.mood * 0.78 + (s.energy * 0.7 + 22) * 0.22 + (t.mood || 0)), 0, 100);
   }
 
   p.progress = clamp(p.progress + 7 + active * 1.4, 0, 100);
@@ -106,10 +147,43 @@ function tick() {
 
   if (state.week % 7 === 0) state.trend = TRENDS[rnd(TRENDS.length)];
 
+  observeWeek();
+
   if (Math.random() < 0.42 && state.week % 2 === 0) openEvent();
   if (state.money < 0) state.money = 0;
 
   save(); render();
+}
+
+function moodLabel(m) {
+  return m >= 80 ? '신남' : m >= 60 ? '좋음' : m >= 40 ? '보통' : m >= 20 ? '지침' : '방전';
+}
+function moodHue(m) {
+  return m >= 80 ? '#ffd451' : m >= 60 ? '#8fe0a0' : m >= 40 ? '#ffc24a' : m >= 20 ? '#ff9c6a' : '#ff5f70';
+}
+function addFeed(text, kind) {
+  state.feed.unshift({ week: state.week, text, kind: kind || 'life' });
+  if (state.feed.length > 90) state.feed.pop();
+}
+function observeWeek() {
+  if (!state.feed) state.feed = [];
+  const alive = state.staff.filter((s) => s.energy >= 15);
+  if (!alive.length) return;
+  const n = 1 + (Math.random() < 0.45 ? 1 : 0);
+  for (let i = 0; i < n; i++) {
+    const s = alive[rnd(alive.length)];
+    const t = TRAITS[s.trait] || {};
+    const r = Math.random();
+    if (r < 0.3 && t.line) addFeed(`${s.name}(${s.trait}) — ${t.line[rnd(t.line.length)]}`, 'trait');
+    else if (r < 0.42 && alive.length > 1) {
+      let o = alive[rnd(alive.length)];
+      if (o === s) o = alive[(alive.indexOf(s) + 1) % alive.length];
+      if (o !== s) addFeed(SOCIAL_LINES[rnd(SOCIAL_LINES.length)](s.name, o.name), 'social');
+    } else {
+      const pool = ROLE_LINES[s.role] || ROLE_LINES['기획자'];
+      addFeed(`${s.name} — ${pool[rnd(pool.length)]}`, 'work');
+    }
+  }
 }
 
 function openEvent() {
@@ -252,10 +326,16 @@ function renderTab() {
       <div class="prow" data-i="${i}" style="cursor:pointer" title="카메라 추적">
         <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
         <span class="nm"><b>${s.name} · ${s.role} Lv.${s.lvl}</b>
-          <i>${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'}</i></span>
+          <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'}</i></span>
         <span class="en"><i style="width:${s.energy}%"></i></span>
       </div>`).join('');
   } else if (tabIndex === 1) {
+    const f = state.feed || [];
+    body.innerHTML = `<div class="hrow"><span>사무실 관찰</span><span>${state.week}주차</span></div>` +
+      (f.length ? f.slice(0, 24).map((x) => `<div class="hrow" style="gap:8px">
+        <span style="color:#b9a691;min-width:34px">${x.week}주</span><span style="flex:1">${x.text}</span></div>`).join('')
+        : '<div class="hrow"><span>아직 관찰 기록이 없습니다. 다음 주를 눌러보세요</span></div>');
+  } else if (tabIndex === 2) {
     const all = [...RIVALS, { name: '데브 스튜디오', fame: state.fame, me: true }]
       .sort((a, b) => b.fame - a.fame);
     body.innerHTML = `<div class="hrow"><span>라이벌 랭킹 · 명성</span><span>이번 트렌드 · ${state.trend}</span></div>` +
