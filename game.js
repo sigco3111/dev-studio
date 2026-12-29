@@ -232,6 +232,7 @@ function tick() {
   observeWeek();
 
   if (Math.random() < 0.42 && state.week % 2 === 0) openEvent();
+  else if (!pendingEvent) maybeScout();
   if (state.money < 0) state.money = 0;
 
   save(); render();
@@ -379,6 +380,26 @@ function observeWeek() {
   }
 }
 
+function maybeScout() {
+  if (pendingEvent || state.staff.length < 5) return;
+  if (state.week - (state.lastScout || 0) < 10) return;
+  const cands = state.staff.filter((s) => s.mood < 42);
+  if (!cands.length || Math.random() > 0.18) return;
+  const s = cands[rnd(cands.length)];
+  const rival = RIVALS[rnd(RIVALS.length)];
+  const offer = 400000 + rnd(3) * 100000;
+  state.lastScout = state.week;
+  pendingEvent = { kind: 'scout', staff: s, offer, rival: rival.name };
+  try { $('toast').setAttribute('heading', '스카우트 제안'); } catch (e) {}
+  $('evTitle').textContent = `스카우트 제안 · ${s.name} ${s.role} Lv.${s.lvl}`;
+  $('evMsg').textContent = `"${rival.name}에서 스카우트 제안이 왔어요. 지금보다 40% 더 준다고 합니다." (붙잡기 ₩${fmt(offer)} · 기분 +18 / 보내주기 명성 +25)`;
+  $('evYes').textContent = '붙잡기';
+  $('evNo').textContent = '보내주기';
+  $('eventWrap').classList.add('on');
+  setTimeout(() => { try { $('toast').arrive(`${s.name}가 이직 제안을 받았습니다`); } catch (e) {} }, 60);
+  injectAll();
+}
+
 function openEvent() {
   const s = state.staff[rnd(state.staff.length)];
   const key = STAT_KEYS[rnd(STAT_KEYS.length)];
@@ -389,7 +410,9 @@ function openEvent() {
     { t: '제안 있어요', m: `"색 보정을 한 번 더 하면 그래픽이 훨씬 좋아질 것 같습니다."` },
   ];
   const idea = ideas[rnd(ideas.length)];
-  pendingEvent = { staff: s, stat: key[0], label: key[1], gain: 5 + rnd(5) };
+  pendingEvent = { kind: 'idea', staff: s, stat: key[0], label: key[1], gain: 5 + rnd(5) };
+  $('evYes').textContent = '수락';
+  $('evNo').textContent = '보류';
 
   $('toast').setAttribute('heading', idea.t);
   $('evTitle').textContent = `${s.name} · ${s.role} Lv.${s.lvl}`;
@@ -405,6 +428,19 @@ function resolveEvent(accept) {
   pendingEvent = null;
   $('eventWrap').classList.remove('on');
   try { $('toast').dismiss(); } catch (err) {}
+  if (e.kind === 'scout') {
+    if (accept) {
+      state.money = Math.max(0, state.money - e.offer);
+      e.staff.mood = clamp(e.staff.mood + 18, 0, 100);
+      addFeed(`${e.staff.name}${iGa(e.staff.name)} 남기로 했다 — 연봉 협상에 ₩${fmt(e.offer)}을 썼다`, 'social');
+    } else {
+      state.staff = state.staff.filter((x) => x !== e.staff);
+      state.fame += 25;
+      addFeed(`${e.staff.name}${iGa(e.staff.name)} ${e.rival}로 이직했다 — 명성 +25`, 'rival');
+    }
+    save(); render();
+    return;
+  }
   if (accept) {
     state.project.stats[e.stat] = clamp(state.project.stats[e.stat] + e.gain, 0, 100);
     e.staff.energy = clamp(e.staff.energy - 12, 0, 100);
