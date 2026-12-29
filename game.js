@@ -7,11 +7,16 @@ const SAVE_KEY = 'studioMomo.v1';
 const TITLES = ['우주 고양이 구조대', '별빛 빵집', '구름 위 우체국', '심야 편의점', '고양이 탐정단',
   '달빛 목장', '토끼 마법학교', '심해 다이버', '골목 대장간', '새벽 라디오'];
 const GENRES = [
-  { name: '퍼즐 × 육성', platform: '모바일' },
-  { name: '경영 시뮬', platform: 'PC' },
-  { name: '어드벤처', platform: '콘솔' },
-  { name: '리듬 액션', platform: '모바일' },
+  { name: '퍼즐 × 육성', platform: '모바일', tags: ['힐링', '협동'] },
+  { name: '경영 시뮬', platform: 'PC', tags: ['힐링', '협동'] },
+  { name: '어드벤처', platform: '콘솔', tags: ['미스터리', '레트로'] },
+  { name: '리듬 액션', platform: '모바일', tags: ['레트로'] },
 ];
+function trendFit(title, genre, tags) {
+  const t = state.trend;
+  if (title && title.includes(t)) return true;
+  return (tags || (GENRES.find((g) => g.name === genre) || {}).tags || []).includes(t);
+}
 const TRENDS = ['힐링', '고양이', '레트로', '협동', '미스터리'];
 const ROLES = [
   { role: '프로그래머', w: { fun: .45, gfx: .3, orig: .25 } },
@@ -448,7 +453,7 @@ function ship() {
   const p = state.project;
   const raw = (p.stats.fun * 1.15 + p.stats.orig * 1.0 + p.stats.gfx * 0.9 + p.stats.snd * 0.85) / 4;
   const score = clamp(Math.round((raw - p.bug * 3.2) / 10), 1, 10);
-  const trendBonus = p.genre.includes(state.trend) ? 1.15 : 1;
+  const trendBonus = trendFit(p.title, p.genre, p.tags) ? 1.15 : 1;
   const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus);
   const revenue = sales * 300;
   const grade = score >= 9 ? '전설' : score >= 7 ? '대작' : score >= 5 ? '수작' : score >= 3 ? '무난' : '혹평';
@@ -484,8 +489,8 @@ function rollCandidates() {
     for (let k = 0; k < 8 && (used.has(title) || title === last); k++) title = TITLES[rnd(TITLES.length)];
     used.add(title);
     candidates.push({
-      title, genre: g.name, platform: g.platform,
-      fit: g.name.includes(t),
+      title, genre: g.name, platform: g.platform, tags: g.tags,
+      fit: trendFit(title, g.name, g.tags),
       bonus: 4 + rnd(8) + Math.round(state.fame / 40),
     });
   }
@@ -513,6 +518,7 @@ function startProject(c) {
   if (!c) return;
   state.project = {
     title: c.title, genre: c.genre, platform: c.platform,
+    tags: c.tags || [],
     stats: { fun: c.bonus, orig: c.bonus, gfx: c.bonus, snd: c.bonus },
     bug: 0, progress: 0, weeks: 12,
   };
