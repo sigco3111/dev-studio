@@ -199,7 +199,7 @@ function tick() {
   for (const r of RIVALS) {
     const cur = state.rivalFame[r.name] || r.fame;
     let gain = 6 + rnd(14);
-    if (Math.random() < 0.06) {
+    if (Math.random() < 0.04) {
       const bump = 120 + rnd(260);
       gain += bump;
       addFeed(`${r.name}${iGa(r.name)} 신작을 발표했다(명성 +${bump})`, 'rival');
@@ -500,7 +500,8 @@ function showCandidates() {
   $('reviewRows').innerHTML = candidates.map((c, i) => `
     <div style="display:flex;align-items:center;gap:10px;border-bottom:1px dashed rgba(255,225,190,.12);padding:9px 0">
       <div style="flex:1;min-width:0"><b style="font-size:14px">${c.title}</b>
-        <div style="font-size:11.5px;color:#b9a691;font-weight:800;margin-top:2px">${c.genre} · ${c.platform} · 기본 ${c.bonus}${c.fit ? ' · <span style="color:#8fe0a0">트렌드 적중 +15%</span>' : ''}</div></div>
+        <div style="font-size:11.5px;color:#b9a691;font-weight:800;margin-top:2px">${c.genre} · ${c.platform} · 기본 ${c.bonus}</div>
+        ${c.fit ? '<div style="margin-top:3px"><span style="font-size:10.5px;font-weight:900;color:#08210f;background:linear-gradient(180deg,#a9f0bb,#3fbf6a);padding:2px 7px;border-radius:5px">트렌드 적중 · 판매 +15%</span></div>' : ''}</div>
       <button class="btn gold" data-plan="${i}" style="flex:0 0 78px;height:32px;font-size:11.5px">기획</button>
     </div>`).join('');
   $('reviewLines').innerHTML = '장르가 이번 트렌드와 맞으면 판매가 15% 늘어납니다.<br>기본 수치는 명성이 높을수록 커집니다.';
@@ -590,7 +591,8 @@ function renderTab() {
       <div class="prow" data-i="${i}" style="cursor:pointer" title="카메라 추적">
         <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
         <span class="nm"><b>${s.name} · ${s.role} Lv.${s.lvl}</b>
-          <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'} · <span style="color:#8fd0ff">성장 ${Math.round((s.xp || 0) / xpNeed(s) * 100)}%</span>${(() => { const b = bestBond(s); return b && b.v >= 40 ? ` · <span style="color:#ffb04a">단짝 ${b.name} ${b.v}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? ` · <span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}${s.goal ? ` · <span style="color:${s.goal.done ? '#8fe0a0' : '#c9b6ff'}">${s.goal.done ? '목표 달성' : '목표 ' + STAT_NAME[s.goal.k] + ' ' + s.goal.target}</span>` : ''}</i></span>
+          <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'} · <span style="color:#8fd0ff">성장 ${Math.round((s.xp || 0) / xpNeed(s) * 100)}%</span></i>
+          <i class="tags">${(() => { const b = bestBond(s); return b && b.v >= 40 ? `<span style="color:#ffb04a">단짝 ${b.name}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? `<span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}${s.goal ? `<span style="color:${s.goal.done ? '#8fe0a0' : '#c9b6ff'}">${s.goal.done ? '목표 달성' : '목표 ' + STAT_NAME[s.goal.k] + ' ' + s.goal.target}</span>` : ''}</i></span>
         <span class="en"><i style="width:${s.energy}%"></i></span>
       </div>`).join('');
   } else if (tabIndex === 1) {
