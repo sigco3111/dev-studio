@@ -230,6 +230,22 @@ function rivalOf(s) {
   }
   return null;
 }
+const MAKEUP_LINES = [
+  (a, b) => `${a}${waGwa(a)} ${b}${iGa(b)} 점심을 먹고 화해했다`,
+  (a, b) => `${b}${iGa(b)} 먼저 사과했고 ${a}${iGa(a)} 웃으며 받아줬다`,
+];
+function makeupBeat(alive) {
+  for (const p of activePairs('rival')) {
+    if (p.a.energy >= 65 && p.b.energy >= 65 && Math.random() < 0.45) {
+      delete state.rivals[p.k];
+      p.a.mood = clamp(p.a.mood + 7, 0, 100);
+      p.b.mood = clamp(p.b.mood + 7, 0, 100);
+      addFeed(MAKEUP_LINES[rnd(MAKEUP_LINES.length)](p.a.name, p.b.name), 'social');
+      return true;
+    }
+  }
+  return false;
+}
 function relationBeat(alive) {
   if (!state.rivals) state.rivals = {};
   if (alive.length < 2) return;
@@ -271,7 +287,7 @@ function observeWeek() {
   bumpBonds();
   const alive = state.staff.filter((s) => s.energy >= 15);
   if (!alive.length) return;
-  if (Math.random() < 0.55) relationBeat(alive);
+  if (!makeupBeat(alive) && Math.random() < 0.55) relationBeat(alive);
   const n = 1 + (Math.random() < 0.45 ? 1 : 0);
   for (let i = 0; i < n; i++) {
     for (let attempt = 0; attempt < 5; attempt++) {
