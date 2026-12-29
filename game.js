@@ -132,10 +132,10 @@ function newGame() {
   state = {
     week: 1, money: 12480000, fans: 0, fame: 0,
     staff: [
-      { name: '미나', role: '프로그래머', lvl: 7, energy: 82, hue: '#ffd451', trait: '야행성', mood: 68 },
-      { name: '도현', role: '디자이너', lvl: 5, energy: 64, hue: '#ff8a5c', trait: '완벽주의', mood: 54 },
-      { name: '서연', role: '기획자', lvl: 9, energy: 90, hue: '#6ad39a', trait: '아이디어 뱅크', mood: 76 },
-      { name: '준', role: '사운드', lvl: 3, energy: 71, hue: '#9a8cff', trait: '커피 러버', mood: 61 },
+      { name: '미나', role: '프로그래머', lvl: 7, energy: 82, hue: '#ffd451', trait: '야행성', mood: 68, fav: '퍼즐 × 육성' },
+      { name: '도현', role: '디자이너', lvl: 5, energy: 64, hue: '#ff8a5c', trait: '완벽주의', mood: 54, fav: '어드벤처' },
+      { name: '서연', role: '기획자', lvl: 9, energy: 90, hue: '#6ad39a', trait: '아이디어 뱅크', mood: 76, fav: '경영 시뮬' },
+      { name: '준', role: '사운드', lvl: 3, energy: 71, hue: '#9a8cff', trait: '커피 러버', mood: 61, fav: '리듬 액션' },
     ],
     feed: [],
     facilities: { desk: 0, gear: 0, lounge: 0 },
@@ -212,6 +212,7 @@ function load() {
       }
       if (typeof s.mood !== 'number') s.mood = 60;
       if (typeof s.xp !== 'number') s.xp = 0;
+      if (!s.fav) s.fav = GENRES[Math.floor(Math.random() * GENRES.length)].name;
     });
     return true;
   } catch (e) { return false; }
@@ -238,7 +239,8 @@ function tick() {
     active++;
     const partner = state.staff.find((o) => o !== s && o.energy >= 15 && bondOf(s.name, o.name) >= 60);
     const synergy = partner ? 1.05 : 1;
-    const power = (0.7 + s.lvl * 0.18 + s.energy / 240) * (t.work || 1) * (1 + facLevel('gear') * 0.08) * synergy;
+    const favMatch = s.fav && s.fav === p.genre ? 1.15 : 1;
+    const power = (0.7 + s.lvl * 0.18 + s.energy / 240) * (t.work || 1) * (1 + facLevel('gear') * 0.08) * synergy * favMatch;
     const role = ROLES.find((r) => r.role === s.role) || ROLES[0];
     for (const [k, w] of Object.entries(role.w)) {
       p.stats[k] = clamp(Math.round(p.stats[k] + power * w * 3.2 * (t[k] || 1)), 0, 100);
@@ -605,7 +607,7 @@ function hire() {
   state.money -= cost;
   state.staff.push({
     name, role, lvl: 1 + rnd(3), energy: 78, hue: HIRE_HUES[state.staff.length % HIRE_HUES.length],
-    trait, mood: 62,
+    trait, mood: 62, fav: GENRES[rnd(GENRES.length)].name,
   });
   addFeed(`${name}(${role})가 새로 합류했다`, 'build');
   checkMilestones();
@@ -729,6 +731,7 @@ function showCandidates() {
       <div class="cinfo"><b>${c.title}</b>
         <div class="cmeta">${c.genre} · ${c.platform} · 기본 ${c.bonus}</div>
         ${c.fit ? '<div class="cfit">트렌드 적중 · 판매 +15%</div>' : ''}
+        ${(() => { const n = state.staff.filter((x) => x.fav === c.genre).length; return n ? `<div class="cfit" style="color:#9fe0ff">선호 직원 ${n}명 · 개발 +15%</div>` : ''; })()}
       </div>
       <button class="btn gold" data-plan="${i}" style="flex:0 0 78px;height:32px;font-size:11.5px">기획</button>
     </div>`).join('');
@@ -890,7 +893,7 @@ function renderTab() {
         <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
         <span class="nm"><b>${s.name} · ${s.role} Lv.${s.lvl}</b>
           <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'} · <span style="color:#8fd0ff">성장 ${Math.round((s.xp || 0) / xpNeed(s) * 100)}%</span></i>
-          <i class="tags">${(() => { const b = bestBond(s); return b && b.v >= 40 ? `<span style="color:#ffb04a">단짝 ${b.name}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? `<span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}${s.goal ? `<span style="color:${s.goal.done ? '#8fe0a0' : '#c9b6ff'}">${s.goal.done ? '목표 달성' : '목표 ' + STAT_NAME[s.goal.k] + ' ' + s.goal.target}</span>` : ''}</i></span>
+          <i class="tags">${s.fav && s.fav === state.project.genre ? `<span style="color:#9fe0ff">선호 ${s.fav} +15%</span>` : ''}${(() => { const b = bestBond(s); return b && b.v >= 40 ? `<span style="color:#ffb04a">단짝 ${b.name}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? `<span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}${s.goal ? `<span style="color:${s.goal.done ? '#8fe0a0' : '#c9b6ff'}">${s.goal.done ? '목표 달성' : '목표 ' + STAT_NAME[s.goal.k] + ' ' + s.goal.target}</span>` : ''}</i></span>
         <span class="en"><i style="width:${s.energy}%"></i></span>
       </div>`).join('') +
       Array.from({ length: Math.max(0, 4 - state.staff.length) }, () => `
