@@ -738,18 +738,34 @@ function nextProject() {
 function fmt(n) { return n.toLocaleString('ko-KR'); }
 
 const LOAN = { amount: 3000000, weekly: 200000, weeks: 18 };
+const FAN_COST_KNEE = 200000; // 이 지점까지는 팬 1명당 40원, 이후는 완만하게
 function loanActive() { return !!(state.loan && state.loan.left > 0); }
 // 급여는 직원 레벨에 따라, 운영비는 팬 규모에 따라 늘어난다
 const staffSalary = (s) => Math.round(140000 * (1 + Math.max(0, (s.lvl || 1) - 3) * 0.09));
 const salaryTotal = () => state.staff.reduce((a, s) => a + staffSalary(s), 0);
+// 팬이 아주 많아져도 운영비가 수입을 앞지르지 않도록 제곱근 구간을 둔다
+function fanCost() {
+  const f = state.fans;
+  if (f <= FAN_COST_KNEE) return Math.round(f * 40);
+  return Math.round(FAN_COST_KNEE * 40 + (Math.sqrt(f) - Math.sqrt(FAN_COST_KNEE)) * 26000);
+}
+function weeklyCostBase() {
+  return 300000 + salaryTotal() + fanCost();
+}
 function weeklyCost() {
-  return 300000 + salaryTotal() + Math.round(state.fans * 40) + (loanActive() ? state.loan.weekly : 0);
+  return weeklyCostBase() + (loanActive() ? state.loan.weekly : 0);
+}
+// 대출 한도는 주간 운영비의 4주치(최소 300만원)
+function loanOffer() {
+  const amount = Math.max(LOAN.amount, Math.round(weeklyCostBase() * 4 / 100000) * 100000);
+  return { amount, weekly: Math.round(amount / LOAN.weeks / 10000) * 10000 || LOAN.weekly };
 }
 function takeLoan() {
   if (loanActive() || state.money >= 1000000) return;
-  state.money += LOAN.amount;
-  state.loan = { left: LOAN.weeks, weekly: LOAN.weekly };
-  addFeed(`긴급 대출 ₩${fmt(LOAN.amount)}을 받았다 — ${LOAN.weeks}주 동안 주당 ₩${fmt(LOAN.weekly)} 상환`, 'build');
+  const offer = loanOffer();
+  state.money += offer.amount;
+  state.loan = { left: LOAN.weeks, weekly: offer.weekly, amount: offer.amount };
+  addFeed(`긴급 대출 ₩${fmt(offer.amount)}을 받았다 — ${LOAN.weeks}주 동안 주당 ₩${fmt(offer.weekly)} 상환`, 'build');
   save(); render();
 }
 
@@ -844,7 +860,7 @@ function renderTab() {
     const loanBlock = loanActive()
       ? `<div class="hrow"><span>대출 상환</span><span class="num" style="color:#ff9a6b">₩${fmt(state.loan.weekly)} × ${state.loan.left}주</span></div>`
       : `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
-          <span class="nm"><b>긴급 대출</b><i>₩${fmt(LOAN.amount)} 즉시 · ₩${fmt(LOAN.weekly)} × ${LOAN.weeks}주 상환</i></span>
+          <span class="nm"><b>긴급 대출</b><i>₩${fmt(loanOffer().amount)} 즉시 · ₩${fmt(loanOffer().weekly)} × ${LOAN.weeks}주 상환</i></span>
           <button class="btn" data-loan="1" ${state.money >= 1000000 ? 'disabled' : ''}
             style="flex:0 0 96px;height:30px;font-size:11px">${state.money >= 1000000 ? '자금 여유' : '대출 받기'}</button>
         </div>`;
