@@ -241,7 +241,11 @@ function tick() {
 
   if (Math.random() < 0.42 && state.week % 2 === 0) openEvent();
   else if (!pendingEvent) maybeScout();
-  if (state.week % 48 === 0 && !pendingEvent) openYearSettlement(state.week / 48);
+  const curYear = Math.floor(state.week / 48);
+  if (!pendingEvent && curYear > (state.lastSettledYear || 0)) {
+    state.lastSettledYear = curYear;
+    openYearSettlement(curYear);
+  }
   if (state.money < 0) state.money = 0;
 
   save(); render();
