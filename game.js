@@ -38,6 +38,13 @@ const TRAITS = {
   '느긋한': { work: 0.95, drain: 0.8, mood: 3, line: ['창밖을 한참 봤다', '차를 우려 마셨다'] },
 };
 const TRAIT_NAMES = Object.keys(TRAITS);
+const FACILITIES = [
+  { key: 'desk', name: '개발 장비', desc: '개발 진행 +6%/Lv', cost: 1500000, growth: 1.8, max: 5 },
+  { key: 'gear', name: '그래픽 장비', desc: '수치 상승 +8%/Lv', cost: 2000000, growth: 1.9, max: 5 },
+  { key: 'lounge', name: '휴게실', desc: '기운 소모 -8%, 휴식 +8/Lv', cost: 1200000, growth: 1.8, max: 5 },
+];
+const facLevel = (k) => (state.facilities && state.facilities[k]) || 0;
+const facCost = (f) => Math.round(f.cost * Math.pow(f.growth, facLevel(f.key)));
 const ROLE_LINES = {
   '프로그래머': ['빌드 에러와 씨름했다', '리팩터링을 단행했다', '디버거를 여섯 시간 켜뒀다', '최적화로 프레임 12를 벌었다'],
   '디자이너': ['아이콘 30개를 다시 그렸다', '색 팔레트를 갈아엎었다', 'UI 시안 세 장을 뽑았다', '애니메이션 타이밍을 맞췄다'],
@@ -66,6 +73,8 @@ function newGame() {
       { name: '준', role: '사운드', lvl: 3, energy: 71, hue: '#9a8cff', trait: '커피 러버', mood: 61 },
     ],
     feed: [],
+    facilities: { desk: 0, gear: 0, lounge: 0 },
+    royalty: 0,
     project: makeProject(0),
     history: [],
     auto: false,
@@ -99,6 +108,8 @@ function load() {
     state = JSON.parse(raw);
     if (!state || !state.project) return false;
     if (!Array.isArray(state.feed)) state.feed = [];
+    if (!state.facilities || typeof state.facilities !== 'object') state.facilities = { desk: 0, gear: 0, lounge: 0 };
+    if (typeof state.royalty !== 'number') state.royalty = 0;
     const used = new Set((state.staff || []).map((s) => s.trait).filter(Boolean));
     const spare = TRAIT_NAMES.filter((t) => !used.has(t));
     (state.staff || []).forEach((s) => {
@@ -128,20 +139,21 @@ function tick() {
       continue;
     }
     active++;
-    const power = (0.7 + s.lvl * 0.18 + s.energy / 240) * (t.work || 1);
+    const power = (0.7 + s.lvl * 0.18 + s.energy / 240) * (t.work || 1) * (1 + facLevel('gear') * 0.08);
     const role = ROLES.find((r) => r.role === s.role) || ROLES[0];
     for (const [k, w] of Object.entries(role.w)) {
       p.stats[k] = clamp(Math.round(p.stats[k] + power * w * 3.2 * (t[k] || 1)), 0, 100);
     }
-    s.energy = clamp(Math.round(s.energy - (11 + rnd(5)) * (t.drain || 1)), 0, 100);
+    s.energy = clamp(Math.round(s.energy - (11 + rnd(5)) * (t.drain || 1) * Math.max(0.5, 1 - facLevel('lounge') * 0.08)), 0, 100);
     s.mood = clamp(Math.round(s.mood * 0.78 + (s.energy * 0.7 + 22) * 0.22 + (t.mood || 0)), 0, 100);
   }
 
-  p.progress = clamp(p.progress + 7 + active * 1.4, 0, 100);
+  p.progress = clamp(p.progress + (7 + active * 1.4) * (1 + facLevel('desk') * 0.06), 0, 100);
   if (Math.random() < 0.16) p.bug++;
   if (p.progress >= 100) p.weeks = 0; else p.weeks = Math.max(0, p.weeks - 1);
 
   state.money -= 300000 + state.staff.length * 140000;
+  if (state.royalty) state.money += state.royalty;
   state.fans += Math.floor(state.fans * 0.01) + 4;
   state.week++;
 
@@ -237,8 +249,19 @@ function train() {
 }
 
 function rest() {
-  for (const s of state.staff) s.energy = clamp(s.energy + 26, 0, 100);
+  for (const s of state.staff) s.energy = clamp(s.energy + 26 + facLevel('lounge') * 8, 0, 100);
   state.money = Math.max(0, state.money - 150000);
+  save(); render();
+}
+
+function buyFacility(key) {
+  const f = FACILITIES.find((x) => x.key === key);
+  if (!f || facLevel(key) >= f.max) return;
+  const cost = facCost(f);
+  if (state.money < cost) return;
+  state.money -= cost;
+  state.facilities[key] = facLevel(key) + 1;
+  addFeed(`${f.name} Lv.${facLevel(key)}로 업그레이드했다`, 'build');
   save(); render();
 }
 
@@ -257,6 +280,7 @@ function ship() {
   state.fame += score * 9;
   p.shipped = true;
   state.history.push({ title: p.title, score, grade, sales, week: state.week });
+  state.royalty = state.history.reduce((a, h) => a + Math.round(h.score * 110 * (1 + state.fans / 9000)), 0);
 
   $('reviewTitle').textContent = p.title;
   $('reviewScore').textContent = score + ' / 10';
@@ -312,6 +336,7 @@ function render() {
   $('sideRunway').textContent = Math.max(0, Math.floor(state.money / cost)) + '주';
   $('sideCount').textContent = state.history.length;
   $('sideBest').textContent = state.history.length ? Math.max(...state.history.map((h) => h.score)) + '/10' : '-';
+  const sr = $('sideRoyalty'); if (sr) sr.textContent = state.royalty ? '₩ ' + fmt(state.royalty) : '-';
 
   $('btnShip').disabled = p.progress < 100 || !!p.shipped;
   $('btnTrain').disabled = state.money < 800000;
@@ -342,6 +367,18 @@ function renderTab() {
         <span style="color:#b9a691;min-width:34px">${x.week}주</span><span style="flex:1">${x.text}</span></div>`).join('')
         : '<div class="hrow"><span>아직 관찰 기록이 없습니다. 다음 주를 눌러보세요</span></div>');
   } else if (tabIndex === 2) {
+    body.innerHTML = `<div class="hrow"><span>시설 투자</span><span>보유 ₩${fmt(state.money)}</span></div>` +
+      FACILITIES.map((f) => {
+        const lv = facLevel(f.key);
+        const cost = facCost(f);
+        const maxed = lv >= f.max;
+        return `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
+          <span class="nm"><b>${f.name} Lv.${lv}${maxed ? ' (최대)' : ''}</b><i>${f.desc}</i></span>
+          <button class="btn" data-fac="${f.key}" ${maxed || state.money < cost ? 'disabled' : ''}
+            style="flex:0 0 96px;height:30px;font-size:11px">${maxed ? '완료' : '₩' + fmt(cost)}</button>
+        </div>`;
+      }).join('');
+  } else if (tabIndex === 3) {
     const all = [...RIVALS, { name: '데브 스튜디오', fame: state.fame, me: true }]
       .sort((a, b) => b.fame - a.fame);
     body.innerHTML = `<div class="hrow"><span>라이벌 랭킹 · 명성</span><span>이번 트렌드 · ${state.trend}</span></div>` +
@@ -357,6 +394,9 @@ function renderTab() {
 }
 
 function bindRows() {
+  document.querySelectorAll('#tabBody [data-fac]').forEach((el) => {
+    el.addEventListener('click', () => buyFacility(el.dataset.fac));
+  });
   document.querySelectorAll('#tabBody .prow').forEach((el) => {
     el.addEventListener('click', () => {
       const i = +el.dataset.i;
@@ -507,7 +547,7 @@ function boot() {
   document.querySelectorAll('#mTabs .mtab').forEach((b) => b.addEventListener('click', () => {
     tabIndex = +b.dataset.tab;
     document.querySelectorAll('#mTabs .mtab').forEach((x) => x.classList.toggle('on', x === b));
-    renderTab();
+    render();
   }));
 
   /* 좁은 데스크톱 창은 1440x900을 화면에 맞춰 축소 */
@@ -534,5 +574,6 @@ window.GAME = {
   get state() { return state; },
   tick, ship, train, rest, newGame, nextProject,
   event: () => openEvent(),
+  buy: (k) => buyFacility(k),
   accept: () => resolveEvent(true),
 };

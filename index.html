@@ -240,7 +240,7 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
   </div>
 
   <div id="rightTabs">
-    <aura-tabs id="tabs" tabs="직원|관찰|시장|기록" panels=".|.|.|."></aura-tabs>
+    <aura-tabs id="tabs" tabs="직원|관찰|시설|시장|기록" panels=".|.|.|.|."></aura-tabs>
   </div>
   <div id="tabBody"></div>
 
@@ -248,6 +248,7 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
     <div class="lbl">스튜디오</div>
     <div class="hrow"><span>주간 비용</span><span class="num" id="sideCost">₩ 0</span></div>
     <div class="hrow"><span>버틸 수 있는 주</span><span class="num" id="sideRunway">0주</span></div>
+    <div class="hrow"><span>주간 로열티</span><span class="num" id="sideRoyalty">-</span></div>
     <div class="hrow"><span>발매한 작품</span><span class="num" id="sideCount">0</span></div>
     <div class="hrow" style="border:0"><span>최고 평점</span><span class="num" id="sideBest">-</span></div>
   </div>
@@ -291,8 +292,9 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
   <div id="mTabs" class="only-mobile">
     <button class="mtab on" data-tab="0">직원</button>
     <button class="mtab" data-tab="1">관찰</button>
-    <button class="mtab" data-tab="2">시장</button>
-    <button class="mtab" data-tab="3">기록</button>
+    <button class="mtab" data-tab="2">시설</button>
+    <button class="mtab" data-tab="3">시장</button>
+    <button class="mtab" data-tab="4">기록</button>
   </div>
   <div id="mBar" class="only-mobile">
     <button id="mAuto" class="mbtn" aria-pressed="false">자동</button>
@@ -302,6 +304,6 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
   </div>
 </div>
 <script type="module" src="./aura-ui/aura-clash.js"></script>
-<script type="module" src="./game.js?v=20261229a"></script>
+<script type="module" src="./game.js?v=20261229b"></script>
 </body>
 </html>
