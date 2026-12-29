@@ -377,21 +377,33 @@ function makeupBeat(alive) {
   }
   return false;
 }
+const CLASH = { '승부사|완벽주의': 1, '느긋한|완벽주의': 1, '느긋한|승부사': 1, '느긋한|야행성': 1 };
+const clashPair = (a, b) => !!CLASH[[a.trait, b.trait].sort().join('|')];
+// 성격 충돌이거나, 둘 다 지쳐 있을 때는 사소한 일로 부딪힌다
+const frictionPair = (a, b) => (clashPair(a, b) ? (a.mood < 74 || b.mood < 74) : (a.mood < 62 && b.mood < 62));
 function relationBeat(alive) {
   if (!state.rivals) state.rivals = {};
   if (alive.length < 2) return;
-  const s = alive[rnd(alive.length)];
+  let s = alive[rnd(alive.length)];
   let o = alive[rnd(alive.length)];
   if (o === s) o = alive[(alive.indexOf(s) + 1) % alive.length];
   if (o === s) return;
+  // 성격이 부딪히는 조합이 있으면 그 쪽을 우선해서 관계 이벤트를 만든다
+  const clashes = [];
+  for (const a of alive) for (const b of alive) {
+    if (a.name >= b.name) continue;
+    if (frictionPair(a, b)) clashes.push([a, b]);
+  }
+  if (clashes.length && Math.random() < 0.55) { const pick = clashes[rnd(clashes.length)]; s = pick[0]; o = pick[1]; }
   const k = bondKey(s.name, o.name);
   const v = bondOf(s.name, o.name);
   if (v >= 52 && Math.random() < 0.5) {
     s.mood = clamp(s.mood + 3, 0, 100);
     o.mood = clamp(o.mood + 3, 0, 100);
     if (!state.rivals[k]) addFeed(ALLY_LINES[rnd(ALLY_LINES.length)](s.name, o.name), 'social');
-  } else if (v <= 24 && Math.random() < 0.42) {
+  } else if ((v <= 24 || frictionPair(s, o)) && Math.random() < (v <= 24 ? 0.42 : 0.4)) {
     state.rivals[k] = state.week;
+    state.bonds[k] = clamp((state.bonds[k] || 0) - 18, 0, 100);
     s.mood = clamp(s.mood - 4, 0, 100);
     o.mood = clamp(o.mood - 4, 0, 100);
     addFeed(RIVAL_LINES[rnd(RIVAL_LINES.length)](s.name, o.name), 'rival');
