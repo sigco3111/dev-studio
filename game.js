@@ -236,6 +236,10 @@ function render() {
   $('btnShip').disabled = p.progress < 100 || !!p.shipped;
   $('btnTrain').disabled = state.money < 800000;
 
+  const mp = $('mProgFill'); if (mp) mp.style.width = Math.round(p.progress) + '%';
+  const mn = $('mProgNum'); if (mn) mn.textContent = Math.round(p.progress) + '%';
+  const ms = $('mShip'); if (ms) ms.disabled = p.progress < 100 || !!p.shipped;
+
   renderTab();
   bindRows();
   injectAll();
@@ -324,6 +328,7 @@ function boot() {
   setTimeout(injectAll, 1200);
 
   const frame = $('officeFrame');
+  if (frame && /nooffice/.test(location.search)) frame.src = 'about:blank';
   if (frame) {
     const skin = () => {
       try {
@@ -395,13 +400,45 @@ function boot() {
   if (tabs.select) setTimeout(() => tabs.select(0), 300);
 
   const auto = $('auto');
-  auto.addEventListener('change', (e) => {
-    const d = e.detail;
-    state.auto = (d && typeof d === 'object') ? !!d.checked : (typeof d === 'boolean' ? d : !!auto.checked);
-    save();
+  const setAuto = (on) => {
+    state.auto = !!on; save();
     if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
     if (state.auto) autoTimer = setInterval(() => { if (!pendingEvent) tick(); }, 2400);
+    const m = $('mAuto');
+    if (m) { m.classList.toggle('on', state.auto); m.setAttribute('aria-pressed', state.auto ? 'true' : 'false'); m.textContent = state.auto ? '자동 중' : '자동'; }
+  };
+  auto.addEventListener('change', (e) => {
+    const d = e.detail;
+    setAuto((d && typeof d === 'object') ? !!d.checked : (typeof d === 'boolean' ? d : !!auto.checked));
   });
+  if (state.auto) setTimeout(() => setAuto(true), 400);
+
+  /* 모바일 조작부 */
+  const mWeek = $('mWeek'), mShip = $('mShip'), mAuto = $('mAuto');
+  if (mWeek) mWeek.addEventListener('click', () => tick());
+  if (mShip) mShip.addEventListener('click', () => ship());
+  if (mAuto) mAuto.addEventListener('click', () => setAuto(!state.auto));
+  document.querySelectorAll('#mTabs .mtab').forEach((b) => b.addEventListener('click', () => {
+    tabIndex = +b.dataset.tab;
+    document.querySelectorAll('#mTabs .mtab').forEach((x) => x.classList.toggle('on', x === b));
+    renderTab();
+  }));
+
+  /* 좁은 데스크톱 창은 1440x900을 화면에 맞춰 축소 */
+  const fit = () => {
+    const app = $('app');
+    const w = window.innerWidth;
+    if (w > 900 && w < 1440) {
+      const s = w / 1440;
+      app.style.transform = `scale(${s})`;
+      app.style.transformOrigin = 'top left';
+      document.body.style.height = (900 * s) + 'px';
+    } else {
+      app.style.transform = '';
+      document.body.style.height = '';
+    }
+  };
+  fit(); window.addEventListener('resize', fit);
 
   render();
 }
