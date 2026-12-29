@@ -583,15 +583,36 @@ function boot() {
     } catch (e) {}
   };
   let officeLoaded = false;
+  const posterReady = () => {
+    if (!poster) return;
+    poster.classList.remove('loading');
+    poster.classList.add('off');
+  };
   const loadOffice = () => {
     if (!frame || officeLoaded || /nooffice/.test(location.search)) return;
     officeLoaded = true;
-    if (poster) poster.classList.add('off');
+    if (poster) {
+      poster.classList.add('loading');
+      const b = poster.querySelector('button');
+      const nt = poster.querySelector('.poster-note');
+      if (b) { b.disabled = true; b.textContent = '불러오는 중…'; }
+      if (nt) nt.textContent = '3D 씬 준비 중 · 약 24MB';
+    }
     try { sessionStorage.setItem('studio3d', '1'); } catch (e) {}
     frame.addEventListener('load', skin);
     frame.src = OFFICE_SRC;
     let n = 0;
-    const t = setInterval(() => { skin(); if (++n > 60) clearInterval(t); }, 700);
+    const t = setInterval(() => {
+      skin();
+      let ok = false;
+      try {
+        const d = frame.contentDocument;
+        const cv = d && d.querySelector('canvas');
+        ok = !!(cv && cv.clientWidth > 40 && cv.clientHeight > 40);
+      } catch (e) {}
+      if (ok) { posterReady(); clearInterval(t); return; }
+      if (++n > 90) { posterReady(); clearInterval(t); }
+    }, 700);
   };
   window.__loadOffice = loadOffice;
   if (frame) {
