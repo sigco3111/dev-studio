@@ -1,0 +1,339 @@
+/* 스튜디오 모모 · 오피스 타이쿤 프로토타입
+   개발 사이클 / 4수치 / 리뷰 / 세이브
+   UI 컴포넌트: aura-clash-ui-ko (MIT, sigco3111) solar 엘리먼트 */
+const $ = (id) => document.getElementById(id);
+const SAVE_KEY = 'studioMomo.v1';
+
+const TITLES = ['우주 고양이 구조대', '별빛 빵집', '구름 위 우체국', '심야 편의점', '고양이 탐정단',
+  '달빛 목장', '토끼 마법학교', '심해 다이버', '골목 대장간', '새벽 라디오'];
+const GENRES = [
+  { name: '퍼즐 × 육성', platform: '모바일' },
+  { name: '경영 시뮬', platform: 'PC' },
+  { name: '어드벤처', platform: '콘솔' },
+  { name: '리듬 액션', platform: '모바일' },
+];
+const TRENDS = ['힐링', '고양이', '레트로', '협동', '미스터리'];
+const ROLES = [
+  { role: '프로그래머', w: { fun: .45, gfx: .3, orig: .25 } },
+  { role: '디자이너', w: { gfx: .6, orig: .4 } },
+  { role: '기획자', w: { fun: .45, orig: .45, snd: .1 } },
+  { role: '사운드', w: { snd: .7, fun: .3 } },
+];
+const STAT_KEYS = [['fun', '재미'], ['orig', '독창성'], ['gfx', '그래픽'], ['snd', '사운드']];
+const RIVALS = [
+  { name: '문라이트 게임스', fame: 8420 },
+  { name: '픽셀포지', fame: 7910 },
+  { name: '네온웍스', fame: 5180 },
+  { name: '달팽이 스튜디오', fame: 3260 },
+];
+
+let state = null;
+let autoTimer = null;
+let pendingEvent = null;
+let tabIndex = 0;
+
+function newGame() {
+  state = {
+    week: 1, money: 12480000, fans: 0, fame: 0,
+    staff: [
+      { name: '미나', role: '프로그래머', lvl: 7, energy: 82, hue: '#ffd451' },
+      { name: '도현', role: '디자이너', lvl: 5, energy: 64, hue: '#ff8a5c' },
+      { name: '서연', role: '기획자', lvl: 9, energy: 90, hue: '#6ad39a' },
+      { name: '준', role: '사운드', lvl: 3, energy: 71, hue: '#9a8cff' },
+    ],
+    project: makeProject(0),
+    history: [],
+    auto: false,
+    trend: TRENDS[0],
+  };
+  pendingEvent = null;
+  save();
+  render();
+}
+
+let titleCursor = 0;
+function makeProject(i) {
+  const t = TITLES[i % TITLES.length];
+  const g = GENRES[i % GENRES.length];
+  const base = 10 + Math.round(state?.fame ?? 0 / 50);
+  return {
+    title: t, genre: g.name, platform: g.platform,
+    stats: { fun: base, orig: base, gfx: base, snd: base },
+    bug: 0, progress: 0, weeks: 12,
+  };
+}
+
+/* ---------- 저장 ---------- */
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    state = JSON.parse(raw);
+    return !!state && !!state.project;
+  } catch (e) { return false; }
+}
+
+/* ---------- 진행 ---------- */
+const rnd = (n) => Math.floor(Math.random() * n);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function tick() {
+  if (!state || pendingEvent || $('modal').classList.contains('on')) return;
+  const p = state.project;
+  let active = 0;
+
+  for (const s of state.staff) {
+    if (s.energy < 15) continue;
+    active++;
+    const power = 0.7 + s.lvl * 0.18 + s.energy / 240;
+    const role = ROLES.find((r) => r.role === s.role) || ROLES[0];
+    for (const [k, w] of Object.entries(role.w)) {
+      p.stats[k] = clamp(Math.round(p.stats[k] + power * w * 3.2), 0, 100);
+    }
+    s.energy = clamp(s.energy - (11 + rnd(5)), 0, 100);
+  }
+
+  p.progress = clamp(p.progress + 7 + active * 1.4, 0, 100);
+  if (Math.random() < 0.16) p.bug++;
+  if (p.progress >= 100) p.weeks = 0; else p.weeks = Math.max(0, p.weeks - 1);
+
+  state.money -= 300000 + state.staff.length * 140000;
+  state.fans += Math.floor(state.fans * 0.01) + 4;
+  state.week++;
+
+  if (state.week % 7 === 0) state.trend = TRENDS[rnd(TRENDS.length)];
+
+  if (Math.random() < 0.42 && state.week % 2 === 0) openEvent();
+  if (state.money < 0) state.money = 0;
+
+  save(); render();
+}
+
+function openEvent() {
+  const s = state.staff[rnd(state.staff.length)];
+  const key = STAT_KEYS[rnd(STAT_KEYS.length)];
+  const ideas = [
+    { t: '이 기능, 넣을까요?', m: `"보스전 리듬 모드를 넣으면 재미가 확 올라갈 것 같아요."` },
+    { t: '아이디어 하나!', m: `"타이틀 화면에 고양이가 걸어다니면 어때요? 독창성이 올라갈 거예요."` },
+    { t: '손 든 직원!', m: `"사운드를 다시 찍고 싶어요. 지금이 마지막 타이밍이에요."` },
+    { t: '제안 있어요', m: `"색 보정을 한 번 더 하면 그래픽이 훨씬 좋아질 것 같습니다."` },
+  ];
+  const idea = ideas[rnd(ideas.length)];
+  pendingEvent = { staff: s, stat: key[0], label: key[1], gain: 5 + rnd(5) };
+
+  $('toast').setAttribute('heading', idea.t);
+  $('evTitle').textContent = `${s.name} · ${s.role} Lv.${s.lvl}`;
+  $('evMsg').textContent = `${idea.m} (${key[1]} +${pendingEvent.gain}, 기운 -12, 비용 ₩200,000)`;
+  $('eventWrap').classList.add('on');
+  setTimeout(() => { try { $('toast').arrive(`${s.name}가 손을 들었습니다`); } catch (e) {} }, 60);
+  injectAll();
+}
+
+function resolveEvent(accept) {
+  if (!pendingEvent) return;
+  const e = pendingEvent;
+  pendingEvent = null;
+  $('eventWrap').classList.remove('on');
+  try { $('toast').dismiss(); } catch (err) {}
+  if (accept) {
+    state.project.stats[e.stat] = clamp(state.project.stats[e.stat] + e.gain, 0, 100);
+    e.staff.energy = clamp(e.staff.energy - 12, 0, 100);
+    state.money = Math.max(0, state.money - 200000);
+    if (Math.random() < 0.25) state.project.bug++;
+  } else {
+    e.staff.energy = clamp(e.staff.energy + 6, 0, 100);
+  }
+  save(); render();
+}
+
+function train() {
+  if (state.money < 800000) return;
+  state.money -= 800000;
+  for (const s of state.staff) s.lvl += 1;
+  save(); render();
+}
+
+function rest() {
+  for (const s of state.staff) s.energy = clamp(s.energy + 26, 0, 100);
+  state.money -= 150000;
+  save(); render();
+}
+
+function ship() {
+  if (state.project.progress < 100) return;
+  const p = state.project;
+  const raw = (p.stats.fun * 1.15 + p.stats.orig * 1.0 + p.stats.gfx * 0.9 + p.stats.snd * 0.85) / 4;
+  const score = clamp(Math.round((raw - p.bug * 3.2) / 10), 1, 10);
+  const trendBonus = p.genre.includes(state.trend) ? 1.15 : 1;
+  const sales = Math.round(score * score * 420 * (1 + state.fans / 4000) * trendBonus);
+  const revenue = sales * 300;
+  const grade = score >= 9 ? '전설' : score >= 7 ? '대작' : score >= 5 ? '수작' : score >= 3 ? '무난' : '혹평';
+
+  state.money += revenue;
+  state.fans += Math.round(score * 320 * (1 + state.fans / 8000));
+  state.fame += score * 9;
+  state.history.push({ title: p.title, score, grade, sales, week: state.week });
+
+  $('reviewTitle').textContent = p.title;
+  $('reviewScore').textContent = score + ' / 10';
+  $('reviewRows').innerHTML = STAT_KEYS.map(([k, n]) =>
+    `<div><span>${n}</span><b>${p.stats[k]}</b></div>`).join('') +
+    `<div><span>버그</span><b>${p.bug}</b></div><div><span>등급</span><b>${grade}</b></div>`;
+  $('reviewLines').innerHTML =
+    `판매 <b>${sales.toLocaleString()}</b>장 · 매출 <b>₩${revenue.toLocaleString()}</b><br>` +
+    `팬 <b>${state.fans.toLocaleString()}</b>명 · 명성 <b>★${state.fame.toLocaleString()}</b>`;
+  $('modal').classList.add('on');
+  save(); render();
+}
+
+function nextProject() {
+  $('modal').classList.remove('on');
+  titleCursor++;
+  state.project = makeProject(titleCursor);
+  save(); render();
+}
+
+/* ---------- 렌더 ---------- */
+function fmt(n) { return n.toLocaleString('ko-KR'); }
+
+function render() {
+  if (!state) return;
+  const p = state.project;
+  $('hudMoney').textContent = '₩ ' + fmt(state.money);
+  $('hudFans').textContent = fmt(state.fans);
+  $('hudFame').textContent = '★ ' + fmt(state.fame);
+  $('hudStaff').textContent = state.staff.length;
+  $('hudWeek').textContent = `${1 + Math.floor((state.week - 1) / 48)}년차 · ${1 + Math.floor(((state.week - 1) % 48) / 4)}월 ${1 + ((state.week - 1) % 4)}주`;
+  $('hudTrend').textContent = '트렌드 · ' + state.trend;
+  $('hudState').textContent = p.progress >= 100 ? '발매 대기' : '개발 중';
+
+  $('projTitle').textContent = p.title;
+  $('projSub').textContent = `${p.genre} · ${p.platform}`;
+  $('statRows').innerHTML = STAT_KEYS.map(([k, n]) => {
+    const v = p.stats[k];
+    const lv = v >= 80 ? 3 : v >= 45 ? 2 : 1;
+    return `<div class="srow"><span class="k">${n}</span><span class="v num">${v}</span>
+      <span class="bar"><i style="width:${v}%"></i></span>
+      <span class="chip gold lv">LV.${lv}</span></div>`;
+  }).join('');
+  $('projBug').textContent = '버그 ' + p.bug;
+  $('projWeeks').textContent = p.progress >= 100 ? '발매 가능' : '남은 일정 ' + Math.max(0, p.weeks) + '주';
+
+  $('progNum').textContent = Math.round(p.progress) + '%';
+  const m = $('meter');
+  if (m) { try { m.set(p.progress / 100); } catch (e) { m.value = p.progress; } }
+
+  $('btnShip').disabled = p.progress < 100;
+  $('btnTrain').disabled = state.money < 800000;
+
+  renderTab();
+  injectAll();
+}
+
+function renderTab() {
+  const body = $('tabBody');
+  if (tabIndex === 0) {
+    body.innerHTML = state.staff.map((s) => `
+      <div class="prow">
+        <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
+        <span class="nm"><b>${s.name} · ${s.role} Lv.${s.lvl}</b>
+          <i>${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'}</i></span>
+        <span class="en"><i style="width:${s.energy}%"></i></span>
+      </div>`).join('');
+  } else if (tabIndex === 1) {
+    const all = [...RIVALS, { name: '데브 스튜디오', fame: state.fame, me: true }]
+      .sort((a, b) => b.fame - a.fame);
+    body.innerHTML = `<div class="hrow"><span>라이벌 랭킹 · 명성</span><span>이번 트렌드 · ${state.trend}</span></div>` +
+      all.map((r, i) => `<div class="rk ${r.me ? 'me' : ''}"><i>${i + 1}</i><span>${r.name}</span>
+        <span class="sc num">${fmt(r.fame)}</span></div>`).join('') +
+      `<div class="hrow"><span>주가</span><span class="num">${(1 + state.fame / 500).toFixed(1)}배</span></div>`;
+  } else {
+    body.innerHTML = state.history.length
+      ? state.history.slice().reverse().map((h) => `<div class="hrow">
+          <span>${h.title}</span><span class="num">${h.score}/10 · ${fmt(h.sales)}장</span></div>`).join('')
+      : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>';
+  }
+}
+
+/* ---------- aura-clash 연결 ---------- */
+const FONT = `"Lab Hangul UI","NSKR",sans-serif`;
+const THEME = '--bg:#14100f;--surface:#201a17;--surface-sub:#171210;--line:rgba(255,220,180,.14);--pill-bg:#171210;--shadow-ink:#0d0705;' +
+  '--crimson:#ff8a1e;--gold:#ffd451;--cyan:#ffb04a;' +
+  '--el-pri:#ff8a1e;--el-sec:#ffd451;--el-deep:#8a3a06;--el-hot:#fff6dc;--el-glow:rgba(255,138,30,.50);--el-glow-soft:rgba(255,170,60,.24);' +
+  '--el-grad:linear-gradient(100deg,#e05f06 0%,#ff8a1e 52%,#ffd451 100%);--el-tint:#ffc36a;' +
+  '--shell-bg:linear-gradient(155deg,#2b1d16 0%,#120d0b 100%);--shell-bg-dark:linear-gradient(155deg,rgba(43,29,22,.94) 0%,rgba(18,13,11,.96) 100%);--shell-border:rgba(255,190,120,.28)';
+
+function amberize() {
+  try {
+    const E = window.AuraClash.ELEMENTS.solar;
+    E.pri = [1, .54, .12]; E.sec = [1, .83, .32]; E.deep = [.54, .23, .02]; E.hot = [1, .96, .86]; E.ink = [.16, .07, .02];
+    Object.assign(E.hex, {
+      pri: '#ff8a1e', sec: '#ffd451', light: '#ffdca6', deep: '#8a3a06', darkInk: '#1a0d03',
+      sparks: ['#ff8a1e', '#ffd451', '#ffa93c', '#ffffff'], ring: '#ffdca6', ringOut: '#ff8a1e',
+      boltMid: '#ffe0a8', boltOut: '#ff8a1e', boltDark: '#ffa93c', slash: '#ff8a1e', slashMid: '#ffd451',
+      cubeRim: '#ffa93c', crest0: '#fff2cc', crest1: '#ff9c2e', crest2: '#a04a08',
+    });
+  } catch (e) {}
+}
+
+function injectAll() {
+  document.querySelectorAll('*').forEach((el) => {
+    const sr = el.shadowRoot;
+    if (!sr || sr.__injected) return;
+    const st = document.createElement('style');
+    let css = `:where(*){font-family:${FONT} !important} .ac-body,.ac-body[data-el],.ac-body.dark,.ac-body.dark[data-el],.ac-body[data-el="solar"],.ac-body.dark[data-el="solar"]{--font-anime:${FONT} !important;${THEME}}`;
+    if (el.tagName === 'AURA-TOAST') css += ` .toast-slot,.nm{background:transparent !important;box-shadow:none !important;border:0 !important}`;
+    if (el.tagName === 'AURA-TABS') css += ` .tabs-wrap [role="tabpanel"]{display:none !important}`;
+    st.textContent = css;
+    sr.appendChild(st);
+    sr.__injected = 1;
+  });
+}
+
+function boot() {
+  if (!load()) newGame();
+  else render();
+
+  try {
+    window.AuraClash.muted = false;
+    amberize();
+    window.AuraClash.setElement('solar');
+  } catch (e) {}
+  injectAll();
+  setTimeout(injectAll, 400);
+  setTimeout(injectAll, 1200);
+
+  $('btnWeek').addEventListener('click', () => tick());
+  $('btnShip').addEventListener('click', () => ship());
+  $('btnTrain').addEventListener('click', () => train());
+  $('btnRest').addEventListener('click', () => rest());
+  $('evYes').addEventListener('click', () => resolveEvent(true));
+  $('evNo').addEventListener('click', () => resolveEvent(false));
+  $('btnNext').addEventListener('click', () => nextProject());
+  $('btnNewGame').addEventListener('click', () => { $('modal').classList.remove('on'); newGame(); });
+
+  const tabs = $('tabs');
+  tabs.addEventListener('change', (e) => { tabIndex = e.detail ?? tabs.selected ?? 0; renderTab(); });
+  if (tabs.select) setTimeout(() => tabs.select(0), 300);
+
+  const auto = $('auto');
+  auto.addEventListener('change', (e) => {
+    state.auto = e.detail ? (e.detail.checked ?? false) : !!auto.checked;
+    save();
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    if (state.auto) autoTimer = setInterval(() => { if (!pendingEvent) tick(); }, 2400);
+  });
+
+  render();
+}
+
+window.addEventListener('load', () => setTimeout(boot, 500));
+window.GAME = {
+  get state() { return state; },
+  tick, ship, train, rest, newGame, nextProject,
+  event: () => openEvent(),
+  accept: () => resolveEvent(true),
+};
