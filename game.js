@@ -127,6 +127,10 @@ let state = null;
 let autoTimer = null;
 let pendingEvent = null;
 let tabIndex = 0;
+const openSec = { fac: true, res: false, con: false, feed: true };
+const secHead = (key, title, right) =>
+  `<div class="hrow sec" data-sec="${key}" style="margin-top:6px;cursor:pointer;user-select:none">
+    <span>${openSec[key] ? '▾' : '▸'} ${title}</span><span>${right || ''}</span></div>`;
 
 function newGame() {
   state = {
@@ -910,8 +914,8 @@ function renderTab() {
           <button class="btn" data-loan="1" ${state.money >= 1000000 ? 'disabled' : ''}
             style="flex:0 0 96px;height:30px;font-size:11px">${state.money >= 1000000 ? '자금 여유' : '대출 받기'}</button>
         </div>`;
-    body.innerHTML = loanBlock + `<div class="hrow"><span>시설 투자</span><span>보유 ₩${fmt(state.money)}</span></div>` +
-      FACILITIES.map((fc) => {
+    body.innerHTML = loanBlock + secHead('fac', '시설 투자', '보유 ₩' + fmt(state.money)) +
+      (openSec.fac ? FACILITIES.map((fc) => {
         const lv = facLevel(fc.key);
         const cost = facCost(fc);
         const maxed = lv >= fc.max;
@@ -920,9 +924,9 @@ function renderTab() {
           <button class="btn" data-fac="${fc.key}" ${maxed || state.money < cost ? 'disabled' : ''}
             style="flex:0 0 96px;height:30px;font-size:11px">${maxed ? '완료' : fmt(cost) + '원'}</button>
         </div>`;
-      }).join('') +
-      `<div class="hrow" style="margin-top:6px"><span>기술 연구</span><span>총 Lv.${RESEARCH.reduce((a, r) => a + resLevel(r.key), 0)}</span></div>` +
-      RESEARCH.map((r) => {
+      }).join('') : '') +
+      secHead('res', '기술 연구', '총 Lv.' + RESEARCH.reduce((a, r) => a + resLevel(r.key), 0)) +
+      (openSec.res ? RESEARCH.map((r) => {
         const lv = resLevel(r.key);
         const cost = resCost(r);
         const maxed = lv >= r.max;
@@ -931,9 +935,9 @@ function renderTab() {
           <button class="btn" data-res="${r.key}" ${maxed || state.money < cost ? 'disabled' : ''}
             style="flex:0 0 96px;height:30px;font-size:11px">${maxed ? '완료' : fmt(cost) + '원'}</button>
         </div>`;
-      }).join('') +
-      `<div class="hrow" style="margin-top:6px"><span>자체 콘솔</span><span>${consoleStage()}/${CONSOLE_STAGES.length}</span></div>` +
-      (() => {
+      }).join('') : '') +
+      secHead('con', '자체 콘솔', consoleStage() + '/' + CONSOLE_STAGES.length) +
+      (openSec.con ? (() => {
         if (!consoleUnlocked()) {
           return `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
             <span class="nm"><b>잠김</b><i>팬 ${fmt(CONSOLE_UNLOCK_FANS)}명 달성 시 해금 (현재 ${fmt(state.fans)}명)</i></span>
@@ -952,14 +956,14 @@ function renderTab() {
           <button class="btn" data-console="1" ${state.money < nx.cost ? 'disabled' : ''}
             style="flex:0 0 96px;height:30px;font-size:11px">${fmt(nx.cost)}원</button>
         </div>`;
-      })() +
-      `<div class="hrow" style="margin-top:6px"><span>사무실 관찰</span><span>${state.week}주차</span></div>` +
-      (f.length ? f.slice(0, 14).map((x) => {
+      })() : '') +
+      secHead('feed', '사무실 관찰', state.week + '주차') +
+      (openSec.feed ? (f.length ? f.slice(0, 14).map((x) => {
         const c = FEED_HUE[x.kind] || '#e8d5bd';
         return `<div class="hrow" style="gap:8px">
         <span style="color:#b9a691;min-width:34px">${x.week}주</span><span style="flex:1;color:${c}">${x.text}</span></div>`;
       }).join('')
-        : '<div class="hrow"><span>아직 관찰 기록이 없습니다. 다음 주를 눌러보세요</span></div>');
+        : '<div class="hrow"><span>아직 관찰 기록이 없습니다. 다음 주를 눌러보세요</span></div>') : '');
   } else {
     const all = [...RIVALS.map((r) => ({ name: r.name, fame: state.rivalFame[r.name] || r.fame })), { name: '데브 스튜디오', fame: state.fame, me: true }]
       .sort((a, b) => b.fame - a.fame);
@@ -1006,6 +1010,14 @@ function renderTab() {
 function bindRows() {
   document.querySelectorAll('#tabBody [data-fac]').forEach((el) => {
     el.addEventListener('click', () => buyFacility(el.dataset.fac));
+  });
+  document.querySelectorAll('#tabBody [data-sec]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const k = el.dataset.sec;
+      openSec[k] = !openSec[k];
+      renderTab();
+      bindRows();
+    });
   });
   document.querySelectorAll('#tabBody [data-console]').forEach((el) => {
     el.addEventListener('click', () => buyConsole());
