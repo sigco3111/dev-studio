@@ -185,6 +185,7 @@ function tick() {
     }
   }
 
+  if (state.staff.every((s) => s.energy < 15)) addFeed('전원 기운이 바닥났다 — 휴식이 필요하다', 'rival');
   checkGoals();
   const feuding = activePairs('rival');
   const progress = (7 + active * 1.4) * (1 + facLevel('desk') * 0.06) - feuding.length * 1.6;
@@ -404,8 +405,8 @@ function train() {
 }
 
 function rest() {
-  for (const s of state.staff) s.energy = clamp(s.energy + 26 + facLevel('lounge') * 8, 0, 100);
-  state.money = Math.max(0, state.money - 150000);
+  for (const s of state.staff) s.energy = clamp(s.energy + 32 + facLevel('lounge') * 8, 0, 100);
+  state.money = Math.max(0, state.money - 100000);
   save(); render();
 }
 
