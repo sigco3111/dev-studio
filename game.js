@@ -814,7 +814,7 @@ function renderTab() {
       return n;
     };
     const pairs = pairCount(40);
-    const feuds = activePairs('rival').length;
+    const feuds = state.staff.filter((x) => rivalOf(x)).length;
     const totalLv = state.staff.reduce((a, s) => a + s.lvl, 0);
     body.innerHTML = `<div class="hrow" style="gap:8px;flex-wrap:wrap;color:#b9a691">
         <span style="color:${moodHue(avgMood)}">평균 기분 ${moodLabel(avgMood)}</span>
