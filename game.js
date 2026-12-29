@@ -202,6 +202,7 @@ function tick() {
 }
 
 function xpNeed(s) { return 8 + s.lvl * 2; }
+const FEED_HUE = { growth: '#8fd0ff', rival: '#ff8a94', social: '#ffc24a', build: '#8fe0a0', trait: '#d9c7b2', work: '#e8d5bd' };
 function moodLabel(m) {
   return m >= 80 ? '신남' : m >= 60 ? '좋음' : m >= 40 ? '보통' : m >= 20 ? '지침' : '방전';
 }
@@ -543,7 +544,7 @@ function renderTab() {
     body.innerHTML = `<div class="hrow" style="align-items:center;gap:8px">
         <span>직원 ${state.staff.length}명 · 주당 급여 ₩${fmt(state.staff.length * 140000)}</span>
         <button class="btn" id="btnHire" ${full || state.money < hc ? 'disabled' : ''}
-          style="flex:0 0 104px;height:28px;font-size:11px">${full ? '정원' : '고용 ₩' + fmt(hc)}</button>
+          style="flex:0 0 104px;height:28px;font-size:11px">${full ? '정원' : '고용 ' + fmt(hc) + '원'}</button>
       </div>` + state.staff.map((s, i) => `
       <div class="prow" data-i="${i}" style="cursor:pointer" title="카메라 추적">
         <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
@@ -561,12 +562,15 @@ function renderTab() {
         return `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
           <span class="nm"><b>${fc.name} Lv.${lv}${maxed ? ' (최대)' : ''}</b><i>${fc.desc}</i></span>
           <button class="btn" data-fac="${fc.key}" ${maxed || state.money < cost ? 'disabled' : ''}
-            style="flex:0 0 96px;height:30px;font-size:11px">${maxed ? '완료' : '₩' + fmt(cost)}</button>
+            style="flex:0 0 96px;height:30px;font-size:11px">${maxed ? '완료' : fmt(cost) + '원'}</button>
         </div>`;
       }).join('') +
       `<div class="hrow" style="margin-top:6px"><span>사무실 관찰</span><span>${state.week}주차</span></div>` +
-      (f.length ? f.slice(0, 14).map((x) => `<div class="hrow" style="gap:8px">
-        <span style="color:#b9a691;min-width:34px">${x.week}주</span><span style="flex:1">${x.text}</span></div>`).join('')
+      (f.length ? f.slice(0, 14).map((x) => {
+        const c = FEED_HUE[x.kind] || '#e8d5bd';
+        return `<div class="hrow" style="gap:8px">
+        <span style="color:#b9a691;min-width:34px">${x.week}주</span><span style="flex:1;color:${c}">${x.text}</span></div>`;
+      }).join('')
         : '<div class="hrow"><span>아직 관찰 기록이 없습니다. 다음 주를 눌러보세요</span></div>');
   } else {
     const all = [...RIVALS, { name: '데브 스튜디오', fame: state.fame, me: true }]
