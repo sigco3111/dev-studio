@@ -51,7 +51,7 @@ const FACILITIES = [
 const facLevel = (k) => (state.facilities && state.facilities[k]) || 0;
 const facCost = (f) => Math.round(f.cost * Math.pow(f.growth, facLevel(f.key)));
 const RESEARCH = [
-  { key: 'engine', name: '엔진 연구', desc: '작품 수치 상승 +8%/Lv', cost: 3500000, growth: 2, max: 3 },
+  { key: 'engine', name: '엔진 연구', desc: '작품 판매량 +10%/Lv', cost: 3500000, growth: 2, max: 3 },
   { key: 'mkt', name: '마케팅 연구', desc: '주간 팬 유입 +12%/Lv', cost: 2800000, growth: 2, max: 3 },
   { key: 'qa', name: 'QA 자동화', desc: '버그 발생 -18%/Lv', cost: 3000000, growth: 2, max: 3 },
 ];
@@ -225,7 +225,7 @@ function tick() {
     const power = (0.7 + s.lvl * 0.18 + s.energy / 240) * (t.work || 1) * (1 + facLevel('gear') * 0.08) * synergy;
     const role = ROLES.find((r) => r.role === s.role) || ROLES[0];
     for (const [k, w] of Object.entries(role.w)) {
-      p.stats[k] = clamp(Math.round(p.stats[k] + power * w * 3.2 * (t[k] || 1) * (1 + resLevel('engine') * 0.08)), 0, 100);
+      p.stats[k] = clamp(Math.round(p.stats[k] + power * w * 3.2 * (t[k] || 1)), 0, 100);
     }
     s.energy = clamp(Math.round(s.energy - (11 + rnd(5)) * (t.drain || 1) * Math.max(0.5, 1 - facLevel('lounge') * 0.08)), 0, 100);
     s.mood = clamp(Math.round(s.mood * 0.78 + (s.energy * 0.7 + 22) * 0.22 + (t.mood || 0)), 0, 100);
@@ -605,7 +605,7 @@ function ship() {
   const raw = (p.stats.fun * 1.15 + p.stats.orig * 1.0 + p.stats.gfx * 0.9 + p.stats.snd * 0.85) / 4;
   const score = clamp(Math.round((raw - p.bug * 3.2) / 10), 1, 10);
   const trendBonus = trendFit(p.title, p.genre, p.tags) ? 1.15 : 1;
-  const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus);
+  const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus * (1 + resLevel('engine') * 0.10));
   const revenue = sales * 300;
   const grade = score >= 9 ? '전설' : score >= 7 ? '대작' : score >= 5 ? '수작' : score >= 3 ? '무난' : '혹평';
   const GMETA = {
