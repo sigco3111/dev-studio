@@ -394,10 +394,19 @@ function openYearSettlement(yr) {
   const rel = state.history.filter((h) => h.week > from && h.week <= state.week);
   const best = rel.length ? Math.max(...rel.map((h) => h.score)) : 0;
   const totalSales = rel.reduce((a, h) => a + h.sales, 0);
+  const prev = state.lastYearSnap;
+  let cmp = '';
+  if (prev) {
+    const dRel = rel.length - prev.releases;
+    const dFans = state.fans - prev.fans;
+    const dFame = state.fame - prev.fame;
+    cmp = ` · 전년 대비 발매 ${dRel >= 0 ? '+' : ''}${dRel}편, 팬 ${dFans >= 0 ? '+' : ''}${fmt(dFans)}명, 명성 ${dFame >= 0 ? '+' : ''}${fmt(dFame)}`;
+  }
+  state.lastYearSnap = { releases: rel.length, best, fans: state.fans, fame: state.fame };
   pendingEvent = { kind: 'year' };
   try { $('toast').setAttribute('heading', `${yr}년차 결산`); } catch (e) {}
   $('evTitle').textContent = `${yr}년차 결산`;
-  $('evMsg').textContent = `발매 ${rel.length}편 · 최고 ${best}/10 · 판매 ${fmt(totalSales)}개 · 자금 ₩${fmt(Math.max(0, state.money))} · 팬 ${fmt(state.fans)}명 · 명성 ★${fmt(state.fame)}`;
+  $('evMsg').textContent = `발매 ${rel.length}편 · 최고 ${best}/10 · 판매 ${fmt(totalSales)}개 · 자금 ₩${fmt(Math.max(0, state.money))} · 팬 ${fmt(state.fans)}명 · 명성 ★${fmt(state.fame)}${cmp}`;
   $('evYes').textContent = '확인';
   $('evNo').style.display = 'none';
   $('eventWrap').classList.add('on');
