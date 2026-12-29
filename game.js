@@ -632,7 +632,7 @@ function renderTab() {
       `<div class="hrow" style="margin-top:6px"><span>발매 기록</span><span>${state.history.length}편</span></div>` +
       (state.history.length
         ? state.history.slice().reverse().map((h) => `<div class="hrow">
-            <span>${h.title}</span><span class="num">${h.score}/10 · ${fmt(h.sales)}장</span></div>`).join('')
+            <span>${h.title}</span><span class="num">${h.score}/10 · ${fmt(h.sales)}개</span></div>`).join('')
         : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>');
   }
 }
