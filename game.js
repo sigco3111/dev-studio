@@ -176,6 +176,7 @@ function load() {
     if (!state.research || typeof state.research !== 'object') state.research = { engine: 0, mkt: 0, qa: 0 };
     if (!Array.isArray(state.milestones)) state.milestones = [];
     if (typeof state.lastSettledYear !== 'number') state.lastSettledYear = 0;
+    if (typeof state.money !== 'number' || state.money < 0) state.money = Math.max(0, state.money || 0);
     if (state.project && state.project.stats) {
       for (const k of ['fun', 'orig', 'gfx', 'snd']) {
         const v = state.project.stats[k];
@@ -250,10 +251,10 @@ function tick() {
   if (Math.random() < (0.16 + feuding.length * 0.06) * (1 - resLevel('qa') * 0.18)) p.bug++;
   if (p.progress >= 100) p.weeks = 0; else p.weeks = Math.max(0, p.weeks - 1);
 
-  state.money -= weeklyCost();
+  state.money = Math.max(0, state.money - weeklyCost());
   if (state.royalty) state.money += state.royalty;
   if (loanActive()) {
-    state.money -= state.loan.weekly;
+    state.money = Math.max(0, state.money - state.loan.weekly);
     state.loan.left -= 1;
     if (state.loan.left <= 0) { state.loan = null; addFeed('긴급 대출을 모두 갚았다', 'build'); }
   }
