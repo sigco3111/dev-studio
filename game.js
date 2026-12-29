@@ -457,6 +457,14 @@ function ship() {
   const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus);
   const revenue = sales * 300;
   const grade = score >= 9 ? '전설' : score >= 7 ? '대작' : score >= 5 ? '수작' : score >= 3 ? '무난' : '혹평';
+  const GMETA = {
+    '전설': ['#ffd451', '업계를 뒤흔든 전설급 작품입니다.'],
+    '대작': ['#ff8a1e', '팬들이 열광했습니다. 다음 작품 기대가 큽니다.'],
+    '수작': ['#ffc36a', '무난히 자리를 잡았습니다. 버그를 줄이면 더 올라갑니다.'],
+    '무난': ['#b9a691', '평범한 평가입니다. 기획 단계 보너스를 높여보세요.'],
+    '혹평': ['#ff6b5a', '혹평이 쏟아졌습니다. 버그를 정리하고 다시 도전하세요.'],
+  };
+  const gmeta = GMETA[grade] || ['#e8d5bd', ''];
 
   state.money += revenue;
   state.fans += Math.round(score * 320 * (1 + Math.sqrt(state.fans) / 50));
@@ -468,10 +476,12 @@ function ship() {
   $('reviewTitle').textContent = p.title;
   const lbl2 = $('modalLbl'); if (lbl2) lbl2.textContent = '발매 리뷰';
   $('reviewScore').textContent = score + ' / 10';
+  $('reviewScore').style.color = gmeta[0];
   $('reviewRows').innerHTML = STAT_KEYS.map(([k, n]) =>
     `<div><span>${n}</span><b>${p.stats[k]}</b></div>`).join('') +
-    `<div><span>버그</span><b>${p.bug}</b></div><div><span>등급</span><b>${grade}</b></div>`;
+    `<div><span>버그</span><b>${p.bug}</b></div><div><span>등급</span><b style="color:${gmeta[0]}">${grade}</b></div>`;
   $('reviewLines').innerHTML =
+    `<div class="gwrap"><span class="gline" style="color:${gmeta[0]}">${gmeta[1]}</span></div>` +
     `판매 <b>${sales.toLocaleString()}</b>개 · 매출 <b>₩${revenue.toLocaleString()}</b><br>` +
     `팬 <b>${state.fans.toLocaleString()}</b>명 · 명성 <b>★${state.fame.toLocaleString()}</b>`;
   $('modal').classList.add('on');
@@ -631,8 +641,15 @@ function renderTab() {
       `<div class="hrow"><span>주가</span><span class="num">${(1 + state.fame / 500).toFixed(1)}배</span></div>` +
       `<div class="hrow" style="margin-top:6px"><span>발매 기록</span><span>${state.history.length}편</span></div>` +
       (state.history.length
-        ? state.history.slice().reverse().map((h) => `<div class="hrow">
-            <span>${h.title}</span><span class="num">${h.score}/10 · ${fmt(h.sales)}개</span></div>`).join('')
+        ? (() => {
+            const rev = state.history.slice().reverse();
+            const shown = rev.slice(0, 6);
+            const older = rev.slice(6);
+            const avg = older.length ? (older.reduce((a, h) => a + h.score, 0) / older.length) : 0;
+            return shown.map((h) => `<div class="hrow">
+              <span>${h.title}</span><span class="num">${h.score}/10 · ${fmt(h.sales)}개</span></div>`).join('') +
+              (older.length ? `<div class="hrow"><span>이전 ${older.length}편 평균</span><span class="num">${avg.toFixed(1)}/10</span></div>` : '');
+          })()
         : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>');
   }
 }
