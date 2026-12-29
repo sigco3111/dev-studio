@@ -445,18 +445,19 @@ function observeWeek() {
   const n = 1 + (Math.random() < 0.45 ? 1 : 0);
   for (let i = 0; i < n; i++) {
     for (let attempt = 0; attempt < 5; attempt++) {
-      const s = alive[rnd(alive.length)];
+      const s = pool[rnd(pool.length)];
+      if (!s) break;
       const t = TRAITS[s.trait] || {};
       const r = Math.random();
       let ok;
       if (r < 0.3 && t.line) ok = addFeed(`${s.name}(${s.trait}) — ${t.line[rnd(t.line.length)]}`, 'trait');
-      else if (r < 0.42 && alive.length > 1) {
-        let o = alive[rnd(alive.length)];
-        if (o === s) o = alive[(alive.indexOf(s) + 1) % alive.length];
+      else if (r < 0.42 && pool.length > 1) {
+        let o = pool[rnd(pool.length)];
+        if (o === s) o = pool[(pool.indexOf(s) + 1) % pool.length];
         ok = o !== s ? addFeed(SOCIAL_LINES[rnd(SOCIAL_LINES.length)](s.name, o.name), 'social') : false;
       } else {
-        const pool = ROLE_LINES[s.role] || ROLE_LINES['기획자'];
-        ok = addFeed(`${s.name} — ${pool[rnd(pool.length)]}`, 'work');
+        const lines = ROLE_LINES[s.role] || ROLE_LINES['기획자'];
+        ok = addFeed(`${s.name} — ${lines[rnd(lines.length)]}`, 'work');
       }
       if (ok) break;
     }
