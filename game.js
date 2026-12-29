@@ -103,6 +103,8 @@ function newGame() {
     project: makeProject(0),
     history: [],
     auto: false,
+    loan: null,
+    warnedNeg: false,
     trend: TRENDS[0],
   };
   pendingEvent = null;
@@ -135,6 +137,7 @@ function load() {
     if (!Array.isArray(state.feed)) state.feed = [];
     if (!state.facilities || typeof state.facilities !== 'object') state.facilities = { desk: 0, gear: 0, lounge: 0 };
     if (typeof state.royalty !== 'number') state.royalty = 0;
+    if (!('loan' in state)) state.loan = null;
     if (!state.bonds || typeof state.bonds !== 'object') state.bonds = {};
     if (!state.rivals || typeof state.rivals !== 'object') state.rivals = {};
     if (!state.rivalFame || typeof state.rivalFame !== 'object') {
@@ -200,6 +203,17 @@ function tick() {
 
   state.money -= 300000 + state.staff.length * 140000 + Math.round(state.fans * 20);
   if (state.royalty) state.money += state.royalty;
+  if (loanActive()) {
+    state.money -= state.loan.weekly;
+    state.loan.left -= 1;
+    if (state.loan.left <= 0) { state.loan = null; addFeed('긴급 대출을 모두 갚았다', 'build'); }
+  }
+  if (state.money < 0 && !state.warnedNeg) {
+    state.warnedNeg = true;
+    addFeed('자금이 바닥났다 — 운영 탭에서 긴급 대출을 받을 수 있다', 'rival');
+  } else if (state.money >= 0) {
+    state.warnedNeg = false;
+  }
   state.fans += Math.floor(Math.sqrt(state.fans) * 0.8) + 4;
   for (const r of RIVALS) {
     const cur = state.rivalFame[r.name] || r.fame;
@@ -549,10 +563,21 @@ function nextProject() {
 /* ---------- 렌더 ---------- */
 function fmt(n) { return n.toLocaleString('ko-KR'); }
 
+const LOAN = { amount: 3000000, weekly: 200000, weeks: 18 };
+function loanActive() { return !!(state.loan && state.loan.left > 0); }
+function takeLoan() {
+  if (loanActive() || state.money >= 1000000) return;
+  state.money += LOAN.amount;
+  state.loan = { left: LOAN.weeks, weekly: LOAN.weekly };
+  addFeed(`긴급 대출 ₩${fmt(LOAN.amount)}을 받았다 — ${LOAN.weeks}주 동안 주당 ₩${fmt(LOAN.weekly)} 상환`, 'build');
+  save(); render();
+}
+
 function render() {
   if (!state) return;
   const p = state.project;
   $('hudMoney').textContent = '₩ ' + fmt(state.money);
+  $('hudMoney').style.color = state.money < 0 ? '#ff6b5a' : '';
   $('hudFans').textContent = fmt(state.fans);
   $('hudFame').textContent = '★ ' + fmt(state.fame);
   $('hudStaff').textContent = state.staff.length;
@@ -576,7 +601,7 @@ function render() {
   const m = $('meter');
   if (m) { try { m.set(p.progress / 100); } catch (e) { m.value = p.progress; } }
 
-  const cost = 300000 + state.staff.length * 140000;
+  const cost = 300000 + state.staff.length * 140000 + (loanActive() ? state.loan.weekly : 0);
   $('sideCost').textContent = '₩ ' + fmt(cost);
   $('sideRunway').textContent = Math.max(0, Math.floor(state.money / cost)) + '주';
   $('sideCount').textContent = state.history.length;
@@ -614,7 +639,14 @@ function renderTab() {
       </div>`).join('');
   } else if (tabIndex === 1) {
     const f = state.feed || [];
-    body.innerHTML = `<div class="hrow"><span>시설 투자</span><span>보유 ₩${fmt(state.money)}</span></div>` +
+    const loanBlock = loanActive()
+      ? `<div class="hrow"><span>대출 상환</span><span class="num" style="color:#ff9a6b">₩${fmt(state.loan.weekly)} × ${state.loan.left}주</span></div>`
+      : `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
+          <span class="nm"><b>긴급 대출</b><i>₩${fmt(LOAN.amount)} 즉시 · ₩${fmt(LOAN.weekly)} × ${LOAN.weeks}주 상환</i></span>
+          <button class="btn" data-loan="1" ${state.money >= 1000000 ? 'disabled' : ''}
+            style="flex:0 0 96px;height:30px;font-size:11px">${state.money >= 1000000 ? '자금 여유' : '대출 받기'}</button>
+        </div>`;
+    body.innerHTML = loanBlock + `<div class="hrow"><span>시설 투자</span><span>보유 ₩${fmt(state.money)}</span></div>` +
       FACILITIES.map((fc) => {
         const lv = facLevel(fc.key);
         const cost = facCost(fc);
@@ -657,6 +689,9 @@ function renderTab() {
 function bindRows() {
   document.querySelectorAll('#tabBody [data-fac]').forEach((el) => {
     el.addEventListener('click', () => buyFacility(el.dataset.fac));
+  });
+  document.querySelectorAll('#tabBody [data-loan]').forEach((el) => {
+    el.addEventListener('click', () => takeLoan());
   });
   const hb = document.getElementById('btnHire');
   if (hb) hb.addEventListener('click', () => hire());
