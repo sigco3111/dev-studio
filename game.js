@@ -987,11 +987,14 @@ function renderTab() {
       (() => {
         const ms = (state.milestones || []).slice().reverse();
         const next = MILESTONES.filter((m) => !ms.some((x) => x.key === m.key))[0];
+        const left = MILESTONES.filter((m) => !ms.some((x) => x.key === m.key)).slice(0, 3);
         return `<div class="hrow" style="margin-top:6px"><span>연혁</span><span>${ms.length}/${MILESTONES.length}</span></div>` +
-          (ms.length ? ms.slice(0, 6).map((m) => `<div class="hrow">
+          (ms.length ? ms.slice(0, 8).map((m) => `<div class="hrow">
             <span style="color:#8fe0a0">${m.label}</span><span class="num">${m.week}주</span></div>`).join('')
             : '<div class="hrow"><span style="color:#b9a691">아직 달성한 연혁이 없습니다</span></div>') +
-          (next ? `<div class="hrow"><span style="color:#b9a691">다음 목표</span><span style="color:#c9b6ff">${next.label}</span></div>` : '');
+          (left.length ? left.map((m, i) => `<div class="hrow">
+            <span style="color:#6f6055">${m.label}</span><span style="color:${i === 0 ? '#c9b6ff' : '#6f6055'}">${i === 0 ? '다음 목표' : '미달성'}</span></div>`).join('')
+            : '<div class="hrow"><span style="color:#8fe0a0">모든 연혁 달성</span></div>');
       })();
   }
 }
