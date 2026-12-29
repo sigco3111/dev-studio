@@ -162,8 +162,10 @@ function moodHue(m) {
   return m >= 80 ? '#ffd451' : m >= 60 ? '#8fe0a0' : m >= 40 ? '#ffc24a' : m >= 20 ? '#ff9c6a' : '#ff5f70';
 }
 function addFeed(text, kind) {
+  if (state.feed[0] && state.feed[0].text === text) return false;
   state.feed.unshift({ week: state.week, text, kind: kind || 'life' });
   if (state.feed.length > 90) state.feed.pop();
+  return true;
 }
 function observeWeek() {
   if (!state.feed) state.feed = [];
@@ -171,17 +173,21 @@ function observeWeek() {
   if (!alive.length) return;
   const n = 1 + (Math.random() < 0.45 ? 1 : 0);
   for (let i = 0; i < n; i++) {
-    const s = alive[rnd(alive.length)];
-    const t = TRAITS[s.trait] || {};
-    const r = Math.random();
-    if (r < 0.3 && t.line) addFeed(`${s.name}(${s.trait}) — ${t.line[rnd(t.line.length)]}`, 'trait');
-    else if (r < 0.42 && alive.length > 1) {
-      let o = alive[rnd(alive.length)];
-      if (o === s) o = alive[(alive.indexOf(s) + 1) % alive.length];
-      if (o !== s) addFeed(SOCIAL_LINES[rnd(SOCIAL_LINES.length)](s.name, o.name), 'social');
-    } else {
-      const pool = ROLE_LINES[s.role] || ROLE_LINES['기획자'];
-      addFeed(`${s.name} — ${pool[rnd(pool.length)]}`, 'work');
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const s = alive[rnd(alive.length)];
+      const t = TRAITS[s.trait] || {};
+      const r = Math.random();
+      let ok;
+      if (r < 0.3 && t.line) ok = addFeed(`${s.name}(${s.trait}) — ${t.line[rnd(t.line.length)]}`, 'trait');
+      else if (r < 0.42 && alive.length > 1) {
+        let o = alive[rnd(alive.length)];
+        if (o === s) o = alive[(alive.indexOf(s) + 1) % alive.length];
+        ok = o !== s ? addFeed(SOCIAL_LINES[rnd(SOCIAL_LINES.length)](s.name, o.name), 'social') : false;
+      } else {
+        const pool = ROLE_LINES[s.role] || ROLE_LINES['기획자'];
+        ok = addFeed(`${s.name} — ${pool[rnd(pool.length)]}`, 'work');
+      }
+      if (ok) break;
     }
   }
 }
