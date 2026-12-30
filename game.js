@@ -341,6 +341,12 @@ function load() {
       for (const r of RIVALS) state.rivalFame[r.name] = r.fame;
     }
     (state.staff || []).forEach((s) => { if (s.joined === undefined) s.joined = null; });
+    // 한때 배포된 빌드가 개인 목표를 {target, hits} 형태로 덮어썼을 수 있어, 그런 목표는 버리고 다시 만든다
+    let brokenGoal = false;
+    (state.staff || []).forEach((s) => {
+      if (s.goal && (typeof s.goal !== 'object' || !STAT_NAME[s.goal.k])) { s.goal = null; brokenGoal = true; }
+    });
+    if (brokenGoal && state.project && !state.project.shipped) assignGoals();
     const used = new Set((state.staff || []).map((s) => s.trait).filter(Boolean));
     const spare = TRAIT_NAMES.filter((t) => !used.has(t));
     (state.staff || []).forEach((s) => {
