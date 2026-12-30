@@ -894,11 +894,13 @@ function ship() {
   };
   const gmeta = GMETA[grade] || ['#e8d5bd', ''];
 
+  const fansBefore = state.fans;
   state.money += revenue;
   state.fans += Math.round(score * 320 * (1 + Math.sqrt(state.fans) / 50));
   state.fame += score * 40 + Math.round(Math.sqrt(state.fans) * 1.2);
   p.shipped = true;
-  state.history.push({ title: p.title, genre: p.genre, score, grade, sales, week: state.week });
+  state.history.push({ title: p.title, genre: p.genre, score, grade, sales, week: state.week,
+    revenue, fans: Math.round(score * 320 * (1 + Math.sqrt(fansBefore) / 50)), fansBefore, staffN: state.staff.length });
   for (const s of state.staff) {
     s.works = (s.works || 0) + 1;
     s.best = Math.max(s.best || 0, score);
@@ -1286,11 +1288,11 @@ function renderTab() {
             const avg = older.length ? (older.reduce((a, h) => a + h.score, 0) / older.length) : 0;
             const toggle = state.history.length > 1
               ? `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center;border:0">
-                  <span class="nm"><i>${byScore ? '평점 높은 순' : '최신 순'}으로 보고 있습니다</i></span>
+                  <span class="nm"><i>${byScore ? '평점 높은 순' : '최신 순'} · 작품을 누르면 상세</i></span>
                   <button class="btn" data-hsort="1" style="flex:0 0 84px;height:28px;font-size:11px">${byScore ? '최신순' : '평점순'}</button>
                 </div>`
               : '';
-            return toggle + shown.map((h) => `<div class="hrow">
+            return toggle + shown.map((h) => `<div class="hrow rel" data-rel="${state.history.indexOf(h)}">
               <span>${h.title}</span><span class="num" style="color:${gradeColor(h.score)}">${h.score}/10 · ${fmt(h.sales)}개</span></div>`).join('') +
               (older.length ? `<div class="hrow"><span>나머지 ${older.length}편 평균</span><span class="num">${avg.toFixed(1)}/10</span></div>` : '');
           })()
@@ -1310,6 +1312,38 @@ function renderTab() {
   }
 }
 
+function openRelease(i) {
+  const h = state.history[i];
+  if (!h) return;
+  const col = gradeColor(h.score);
+  $('relTitle').textContent = h.title;
+  $('relScore').textContent = h.score + ' / 10';
+  $('relScore').style.color = col;
+  const year = 1 + Math.floor((h.week - 1) / 48);
+  const month = 1 + Math.floor(((h.week - 1) % 48) / 4);
+  const wk = 1 + ((h.week - 1) % 4);
+  const rev = h.revenue != null ? '₩' + fmt(h.revenue) : '기록 없음';
+  const fan = h.fans != null ? '+' + fmt(h.fans) + '명' : '기록 없음';
+  $('relRows').innerHTML =
+    `<div><span>장르</span><b>${h.genre}</b></div>` +
+    `<div><span>등급</span><b style="color:${col}">${h.grade}</b></div>` +
+    `<div><span>판매</span><b>${fmt(h.sales)}개</b></div>` +
+    `<div><span>매출</span><b>${rev}</b></div>` +
+    `<div><span>팬 증가</span><b>${fan}</b></div>` +
+    `<div><span>발매</span><b>${year}년차 ${month}월 ${wk}주</b></div>`;
+  const others = state.history.filter((x) => x !== h);
+  const avg = others.length ? others.reduce((a, x) => a + x.score, 0) / others.length : 0;
+  const best = others.length ? Math.max(...others.map((x) => x.score)) : 0;
+  let cmp = '';
+  if (!others.length) cmp = '첫 작품입니다. 다음 작품의 기준선이 됩니다.';
+  else if (h.score > best) cmp = `자체 최고 기록 — 다른 작품 최고 ${best}/10을 넘었습니다`;
+  else if (h.score >= avg) cmp = `다른 작품 평균 ${avg.toFixed(1)}/10보다 ${(h.score - avg).toFixed(1)} 높습니다`;
+  else cmp = `다른 작품 평균 ${avg.toFixed(1)}/10보다 ${(avg - h.score).toFixed(1)} 낮습니다`;
+  $('relLines').innerHTML =
+    (h.fans != null ? `발매 후 팬 ${fmt(h.fansBefore)} → ${fmt(h.fansBefore + h.fans)}명` : `현재 팬 ${fmt(state.fans)}명`) +
+    `<div class="cmp">${cmp}</div>`;
+  $('relSheet').classList.add('on');
+}
 function bindRows() {
   document.querySelectorAll('#tabBody [data-fac]').forEach((el) => {
     el.addEventListener('click', () => buyFacility(el.dataset.fac));
@@ -1333,6 +1367,9 @@ function bindRows() {
     state.news = null;
     save(); render();
   }));
+  document.querySelectorAll('#tabBody [data-rel]').forEach((el) => {
+    el.addEventListener('click', () => openRelease(+el.dataset.rel));
+  });
   document.querySelectorAll('#tabBody [data-hsort]').forEach((el) => el.addEventListener('click', () => {
     state.histSort = state.histSort === 'score' ? 'new' : 'score';
     save(); render();
@@ -1524,6 +1561,10 @@ function boot() {
   $('evNo').addEventListener('click', () => resolveEvent(false));
   $('btnNext').addEventListener('click', () => nextProject());
   $('btnNewGame').addEventListener('click', () => { $('modal').classList.remove('on'); newGame(); });
+  const rc = document.getElementById('relClose');
+  if (rc) rc.addEventListener('click', () => $('relSheet').classList.remove('on'));
+  const rs = document.getElementById('relSheet');
+  if (rs) rs.addEventListener('click', (ev) => { if (ev.target === rs) rs.classList.remove('on'); });
 
   const tabs = $('tabs');
   tabs.addEventListener('change', (e) => { tabIndex = e.detail ?? tabs.selected ?? 0; renderTab(); });
@@ -1595,4 +1636,5 @@ window.GAME = {
   hire,
   accept: () => resolveEvent(true),
   autoResolve: () => autoResolvePending(),
+  openRelease,
 };
