@@ -143,6 +143,7 @@ const MILESTONES = [
   { key: 'fame10k', label: '명성 ★10,000', test: () => state.fame >= 10000 },
   { key: 'rank1', label: '랭킹 1위 등극', test: () => RIVALS.every((r) => state.fame > (state.rivalFame[r.name] || r.fame)) },
   { key: 'chart1', label: '주간 차트 1위', test: () => myChartRank() === 1 },
+  { key: 'chart1w10', label: '차트 1위 누적 10주', test: () => (state.chart1Weeks || 0) >= 10 },
   { key: 'staff8', label: '직원 8명', test: () => state.staff.length >= 8 },
   { key: 'master', label: '전설 등급 작품', test: () => state.history.some((h) => h.score >= 9) },
   { key: 'resMax', label: '연구 한 분야 최대', test: () => RESEARCH.some((r) => resLevel(r.key) >= r.max) },
@@ -344,6 +345,7 @@ function load() {
     if (!state.rivals || typeof state.rivals !== 'object') state.rivals = {};
     if (!('chartRank' in state)) state.chartRank = null;
     if (!('chartPrev' in state)) state.chartPrev = null;
+    if (!('chart1Weeks' in state)) state.chart1Weeks = 0;
     if (!state.rivalFame || typeof state.rivalFame !== 'object') {
       state.rivalFame = {};
       for (const r of RIVALS) state.rivalFame[r.name] = r.fame;
@@ -463,6 +465,7 @@ function tick() {
   const prevChart = state.chartRank || null;
   state.chartPrev = prevChart ? prevChart.rank : null;
   state.chartRank = { week: state.week, rank: myChartRank() };
+  if (state.chartRank.rank === 1) state.chart1Weeks = (state.chart1Weeks || 0) + 1;
   const chartTopNow = weeklyChart()[0];
   if (chartTopNow && chartTopNow.me && state.staff.length) {
     for (const s of state.staff) s.mood = clamp(s.mood + 4, 0, 100);
@@ -1290,6 +1293,7 @@ function render() {
   $('sideCost').textContent = '₩ ' + fmt(cost);
   $('sideRunway').textContent = Math.max(0, Math.floor(state.money / cost)) + '주';
   $('sideCount').textContent = state.history.length;
+  const sTop = $('sideTop'); if (sTop) sTop.textContent = (state.chart1Weeks || 0) > 0 ? state.chart1Weeks + '주' : '-';
   $('sideBest').textContent = state.history.length ? Math.max(...state.history.map((h) => h.score)) + '/10' : '-';
   const sr = $('sideRoyalty'); if (sr) sr.textContent = state.royalty ? '₩ ' + fmt(Math.round(state.royalty * (1 + facLevel('server') * 0.08))) : '-';
 
