@@ -341,7 +341,6 @@ function load() {
       for (const r of RIVALS) state.rivalFame[r.name] = r.fame;
     }
     (state.staff || []).forEach((s) => { if (s.joined === undefined) s.joined = null; });
-    (state.staff || []).forEach((s) => { if (!s.goal || typeof s.goal !== 'object') s.goal = { target: 7, hits: 0 }; });
     const used = new Set((state.staff || []).map((s) => s.trait).filter(Boolean));
     const spare = TRAIT_NAMES.filter((t) => !used.has(t));
     (state.staff || []).forEach((s) => {
@@ -1075,12 +1074,6 @@ function ship() {
   for (const s of state.staff) {
     s.works = (s.works || 0) + 1;
     s.best = Math.max(s.best || 0, score);
-    if (!s.goal || typeof s.goal !== 'object') s.goal = { target: 7, hits: 0 };
-    if (score >= s.goal.target) {
-      s.goal.hits = (s.goal.hits || 0) + 1;
-      state.fans += 40;
-      addFeed(`${s.name} 개인 목표 달성 — 이번 작품 ${score}/10 (누적 ${s.goal.hits}회, 팬 +40)`, 'growth');
-    }
   }
   if (state.hype) addFeed(`홍보 효과가 끝났다 (홍보 ×${state.hype})`, 'build');
   state.hype = 0;
@@ -1341,7 +1334,6 @@ function renderTab() {
         <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
         <span class="nm"><b>${s.name} · ${s.role} Lv.${s.lvl}</b>
           <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'} · <span style="color:#8fd0ff">성장 ${Math.round((s.xp || 0) / xpNeed(s) * 100)}%</span></i>
-          <i style="color:#c9b6ff">개인 목표: 다음 작품 ${(s.goal && s.goal.target) || 7}점 이상 · 달성 ${(s.goal && s.goal.hits) || 0}회</i>
           <i class="tags">${adaptingLeft(s) ? `<span style="color:#ffd08a">적응 중 ${adaptingLeft(s)}주 -28%</span>` : ''}${s.fav && s.fav === state.project.genre ? `<span style="color:#9fe0ff">선호 ${s.fav} +15%</span>` : ''}${(() => { const b = bestBond(s); return b && b.v >= 40 ? `<span style="color:#ffb04a">단짝 ${b.name}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? `<span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}${s.goal ? `<span style="color:${s.goal.done ? '#8fe0a0' : '#c9b6ff'}">${s.goal.done ? '목표 달성' : '목표 ' + STAT_NAME[s.goal.k] + ' ' + s.goal.target}</span>` : ''}${s.works ? `<span style="color:#a9c8ff">참여 ${s.works}편 · 최고 ${s.best || 0}/10</span>` : ''}</i></span>
         <span class="en"><i style="width:${s.energy}%"></i></span>
       </div>`).join('') +
