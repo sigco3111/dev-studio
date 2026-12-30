@@ -656,6 +656,15 @@ function resolveEvent(accept) {
   save(); render();
 }
 
+function hype() {
+  if ((state.hype || 0) >= 3) return;
+  if (state.money < 300000) return;
+  state.money -= 300000;
+  state.hype = (state.hype || 0) + 1;
+  addFeed(`홍보를 돌렸다 — 이번 작품 판매 +${state.hype * 8}% (${state.hype}/3)`, 'build');
+  save(); render();
+}
+
 function train() {
   if (state.money < 800000) return;
   state.money -= 800000;
@@ -737,7 +746,7 @@ function ship() {
   const raw = (p.stats.fun * 1.15 + p.stats.orig * 1.0 + p.stats.gfx * 0.9 + p.stats.snd * 0.85) / 4;
   const score = clamp(Math.round((raw - p.bug * 3.2) / 10), 1, 10);
   const trendBonus = trendFit(p.title, p.genre, p.tags) ? 1.15 : 1;
-  const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus * (1 + resLevel('engine') * 0.10) * (1 + consoleStage() * 0.10) * (newsActive('boom') ? 1.12 : 1));
+  const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus * (1 + resLevel('engine') * 0.10) * (1 + consoleStage() * 0.10) * (newsActive('boom') ? 1.12 : 1) * (1 + (state.hype || 0) * 0.08));
   const revenue = sales * 300;
   const grade = score >= 9 ? '전설' : score >= 7 ? '대작' : score >= 5 ? '수작' : score >= 3 ? '무난' : '혹평';
   const GMETA = {
@@ -758,6 +767,8 @@ function ship() {
     s.works = (s.works || 0) + 1;
     s.best = Math.max(s.best || 0, score);
   }
+  if (state.hype) addFeed(`홍보 효과가 끝났다 (홍보 ×${state.hype})`, 'build');
+  state.hype = 0;
   state.royalty = state.history.reduce((a, h) => a + Math.round(h.score * 110 * (1 + Math.sqrt(state.fans) / 60)), 0);
 
   $('reviewTitle').textContent = p.title;
@@ -837,6 +848,7 @@ function startProject(c) {
     bug: 0, progress: 0, weeks: 12,
   };
   assignGoals();
+  state.hype = 0;
   $('modal').classList.remove('on');
   $('reviewScore').style.display = '';
   $('reviewRows').style.display = '';
@@ -907,6 +919,18 @@ function render() {
       <span class="chip gold lv">LV.${lv}</span></div>`;
   }).join('');
   $('projBug').textContent = '버그 ' + p.bug;
+  const hb = $('btnHype');
+  if (hb) {
+    const h = state.hype || 0;
+    hb.textContent = h >= 3 ? '홍보 최대 (+24%)' : `홍보 (+${(h + 1) * 8}%) -₩300k`;
+    hb.disabled = h >= 3 || state.money < 300000;
+  }
+  const hchip = $('projHype');
+  if (hchip) {
+    const h = state.hype || 0;
+    hchip.textContent = h ? `홍보 ×${h} (+${h * 8}%)` : '홍보 없음';
+    hchip.style.color = h ? '#9fe0ff' : '';
+  }
   $('projWeeks').textContent = p.progress >= 100 ? '발매 가능' : '남은 일정 ' + Math.max(0, p.weeks) + '주';
 
   $('progNum').textContent = Math.round(p.progress) + '%';
@@ -1314,6 +1338,8 @@ function boot() {
   if (state.auto) setTimeout(() => setAuto(true), 400);
 
   /* 모바일 조작부 */
+  const bHype = $('btnHype');
+  if (bHype) bHype.addEventListener('click', () => hype());
   const mWeek = $('mWeek'), mShip = $('mShip'), mAuto = $('mAuto');
   if (mWeek) mWeek.addEventListener('click', () => tick());
   if (mShip) mShip.addEventListener('click', () => ship());
