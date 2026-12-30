@@ -212,6 +212,7 @@ function newGame() {
     auto: false,
     loan: null,
     warnedNeg: false,
+    monthly: { income: 0, cost: 0, fans0: 0, lastClosed: 0 },
     trend: TRENDS[0],
     nextTrend: TRENDS[1],
   };
@@ -260,6 +261,11 @@ function load() {
       }
     }
     if (typeof state.royalty !== 'number') state.royalty = 0;
+    if (!state.monthly || typeof state.monthly !== 'object') state.monthly = { income: 0, cost: 0, fans0: state.fans || 0, lastClosed: 0 };
+    if (typeof state.monthly.income !== 'number') state.monthly.income = 0;
+    if (typeof state.monthly.cost !== 'number') state.monthly.cost = 0;
+    if (typeof state.monthly.fans0 !== 'number') state.monthly.fans0 = state.fans || 0;
+    if (typeof state.monthly.lastClosed !== 'number') state.monthly.lastClosed = 0;
     if (!('loan' in state)) state.loan = null;
     if (!state.bonds || typeof state.bonds !== 'object') state.bonds = {};
     if (!state.rivals || typeof state.rivals !== 'object') state.rivals = {};
@@ -329,8 +335,13 @@ function tick() {
   if (Math.random() < (0.16 + feuding.length * 0.06) * (1 - resLevel('qa') * 0.18) * (1 - facLevel('meeting') * 0.06)) p.bug++;
   if (p.progress >= 100) p.weeks = 0; else p.weeks = Math.max(0, p.weeks - 1);
 
-  state.money = Math.max(0, state.money - weeklyCost());
-  if (state.royalty) state.money += Math.round(state.royalty * (1 + facLevel('server') * 0.08));
+  const weekCost = weeklyCost();
+  const weekRoyalty = state.royalty ? Math.round(state.royalty * (1 + facLevel('server') * 0.08)) : 0;
+  state.money = Math.max(0, state.money - weekCost);
+  if (weekRoyalty) state.money += weekRoyalty;
+  if (!state.monthly) state.monthly = { income: 0, cost: 0, fans0: state.fans || 0, lastClosed: 0 };
+  state.monthly.income += weekRoyalty;
+  state.monthly.cost += weekCost;
   if (loanActive()) {
     state.money = Math.max(0, state.money - state.loan.weekly);
     state.loan.left -= 1;
@@ -343,6 +354,7 @@ function tick() {
     state.warnedNeg = false;
   }
   state.fans += Math.round((Math.floor(Math.sqrt(state.fans) * 0.8) + 4) * (1 + resLevel('mkt') * 0.12) * (newsActive('word') ? 1.6 : 1));
+  closeMonthIfDue();
   for (const r of RIVALS) {
     const cur = state.rivalFame[r.name] || r.fame;
     let gain = 6 + rnd(14);
@@ -896,6 +908,7 @@ function ship() {
 
   const fansBefore = state.fans;
   state.money += revenue;
+  if (state.monthly) state.monthly.income += revenue;
   state.fans += Math.round(score * 320 * (1 + Math.sqrt(state.fans) / 50));
   state.fame += score * 40 + Math.round(Math.sqrt(state.fans) * 1.2);
   p.shipped = true;
@@ -1016,6 +1029,21 @@ function fanCost() {
   if (f <= FAN_COST_KNEE) return Math.round(f * 40);
   return Math.round(FAN_COST_KNEE * 40 + (Math.sqrt(f) - Math.sqrt(FAN_COST_KNEE)) * 26000);
 }
+function closeMonthIfDue() {
+  const m = state.monthly;
+  if (!m) return;
+  const due = state.week % 4 === 0 && state.week !== m.lastClosed;
+  if (!due) return;
+  m.lastClosed = state.week;
+  const net = m.income - m.cost;
+  const fanD = state.fans - (m.fans0 || 0);
+  const label = `${1 + Math.floor((state.week - 1) / 48)}년차 ${1 + Math.floor(((state.week - 1) % 48) / 4)}월 결산`;
+  addFeed(`${label} — 수입 ₩${fmt(m.income)} · 지출 ₩${fmt(m.cost)} · 순이익 ${net >= 0 ? '+' : '-'}₩${fmt(Math.abs(net))} · 팬 ${fanD >= 0 ? '+' : ''}${fmt(fanD)}명`, 'build');
+  m.income = 0;
+  m.cost = 0;
+  m.fans0 = state.fans;
+}
+
 function weeklyCostBase() {
   return 300000 + salaryTotal() + fanCost();
 }
@@ -1157,6 +1185,13 @@ function renderTab() {
           <button class="btn" data-loan="1" ${state.money >= 1000000 ? 'disabled' : ''}
             style="flex:0 0 96px;height:30px;font-size:11px">${state.money >= 1000000 ? '자금 여유' : '대출 받기'}</button>
         </div>`;
+    const mo = state.monthly || { income: 0, cost: 0, fans0: state.fans };
+    const moNet = mo.income - mo.cost;
+    const moWeek = ((state.week - 1) % 4) + 1;
+    const moBlock =
+      `<div class="hrow"><span>이번 달 손익 <i style="color:#8d7a68;font-style:normal">${moWeek}/4주</i></span>
+        <span class="num" style="color:${moNet >= 0 ? '#a9f0bb' : '#ff9a8a'}">${moNet >= 0 ? '+' : '-'}₩${fmt(Math.abs(moNet))}</span></div>
+      <div class="hrow" style="border:0;padding-top:0"><span style="color:#9a8574;font-size:11px">수입 ₩${fmt(mo.income)} · 지출 ₩${fmt(mo.cost)} · 팬 ${state.fans - (mo.fans0 || 0) >= 0 ? '+' : ''}${fmt(state.fans - (mo.fans0 || 0))}명</span></div>`;
     const rivalPairs = activePairs('rival');
     const moraleBlock =
       `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
@@ -1199,7 +1234,7 @@ function renderTab() {
           <span class="chip ${yg.done ? 'gold' : ''}" style="flex:0 0 96px;justify-content:center">${yg.done ? '달성' : made + '/' + yg.target}</span>
         </div>`
       : '';
-    body.innerHTML = goalRow + autoNote + loanBlock + moraleBlock + saveBlock + secHead('fac', '시설 투자', '보유 ₩' + fmt(state.money)) +
+    body.innerHTML = goalRow + moBlock + autoNote + loanBlock + moraleBlock + saveBlock + secHead('fac', '시설 투자', '보유 ₩' + fmt(state.money)) +
       (openSec.fac ? FACILITIES.map((fc) => {
         const lv = facLevel(fc.key);
         const cost = facCost(fc);
