@@ -444,9 +444,18 @@ function tick() {
   closeMonthIfDue();
 
   if (state.week % 7 === 0) {
-    state.trend = state.nextTrend || TRENDS[rnd(TRENDS.length)];
-    state.nextTrend = pickNextTrend(state.trend);
-    addFeed(`시장 트렌드가 「${state.trend}」로 바뀌었다`, 'rival');
+    const chartTop = weeklyChart()[0];
+    const myTop = chartTop && chartTop.me && state.history.length ? state.history[state.history.length - 1] : null;
+    const topGenre = myTop ? GENRES.find((g) => g.name === myTop.genre) : null;
+    if (myTop && topGenre && topGenre.tags.length) {
+      state.trend = topGenre.tags[rnd(topGenre.tags.length)];
+      state.nextTrend = pickNextTrend(state.trend);
+      addFeed(`주간 1위 「${myTop.title}」이 시장을 끌고 갔다 — 트렌드가 「${state.trend}」로 바뀌었다`, 'growth');
+    } else {
+      state.trend = state.nextTrend || TRENDS[rnd(TRENDS.length)];
+      state.nextTrend = pickNextTrend(state.trend);
+      addFeed(`시장 트렌드가 「${state.trend}」로 바뀌었다`, 'rival');
+    }
   }
 
   if (state.week % 48 === 0) {
