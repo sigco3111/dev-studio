@@ -329,6 +329,7 @@ function tick() {
 
   if (Math.random() < 0.42 && state.week % 2 === 0) openEvent();
   else if (!pendingEvent) maybeScout();
+  if (!pendingEvent) maybeRecruit();
   const curYear = Math.floor(state.week / 48);
   if (!pendingEvent && curYear > (state.lastSettledYear || 0)) {
     state.lastSettledYear = curYear;
@@ -526,6 +527,31 @@ function openYearSettlement(yr) {
   injectAll();
 }
 
+function maybeRecruit() {
+  if (pendingEvent || state.staff.length >= 8) return;
+  if (state.week - (state.lastRecruit || 0) < 5) return;
+  if (Math.random() > 0.22) return;
+  const usedNames = new Set(state.staff.map((x) => x.name));
+  const name = HIRE_NAMES.find((n) => !usedNames.has(n));
+  if (!name) return;
+  const role = ROLES[rnd(ROLES.length)].role;
+  const usedTraits = new Set(state.staff.map((x) => x.trait));
+  const spare = TRAIT_NAMES.filter((t) => !usedTraits.has(t));
+  const trait = spare.length ? spare[rnd(spare.length)] : TRAIT_NAMES[rnd(TRAIT_NAMES.length)];
+  const lvl = 3 + rnd(6);
+  const fee = 1200000 + lvl * 400000;
+  const rival = RIVALS[rnd(RIVALS.length)].name;
+  state.lastRecruit = state.week;
+  pendingEvent = { kind: 'recruit', name, role, trait, lvl, fee, rival };
+  try { $('toast').setAttribute('heading', '영입 제안'); } catch (e) {}
+  $('evTitle').textContent = `영입 제안 · ${rival} 소속`;
+  $('evMsg').textContent = `"${name}(${role} Lv.${lvl} · ${trait})${iGa(name)} 우리 스튜디오로 옮기고 싶어 합니다." (영입비 ₩${fmt(fee)} · 거절하면 명성 +10)`;
+  $('evYes').textContent = '영입';
+  $('evNo').textContent = '거절';
+  $('evNo').style.display = '';
+  $('eventWrap').classList.add('on');
+}
+
 function maybeScout() {
   if (pendingEvent || state.staff.length < 4) return;
   if (state.week - (state.lastScout || 0) < 6) return;
@@ -577,6 +603,24 @@ function resolveEvent(accept) {
   $('eventWrap').classList.remove('on');
   try { $('toast').dismiss(); } catch (err) {}
   if (e.kind === 'year') { $('evNo').style.display = ''; save(); render(); return; }
+  if (e.kind === 'recruit') {
+    if (accept && state.staff.length < 8 && state.money >= e.fee) {
+      state.money -= e.fee;
+      state.staff.push({
+        name: e.name, role: e.role, lvl: e.lvl, energy: 80, hue: HIRE_HUES[state.staff.length % HIRE_HUES.length],
+        trait: e.trait, mood: 66, fav: GENRES[rnd(GENRES.length)].name,
+      });
+      addFeed(`${e.name}(${e.role} Lv.${e.lvl})${iGa(e.name)} ${e.rival}에서 우리 스튜디오로 왔다`, 'build');
+      checkMilestones();
+    } else if (!accept) {
+      state.fame += 10;
+      addFeed(`${e.name} 영입을 거절했다 — 명성 +10`, 'social');
+    } else {
+      addFeed('자금이나 자리가 부족해 영입하지 못했다', 'rival');
+    }
+    save(); render();
+    return;
+  }
   if (e.kind === 'scout') {
     if (accept) {
       state.money = Math.max(0, state.money - e.offer);
