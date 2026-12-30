@@ -354,7 +354,6 @@ function tick() {
     state.warnedNeg = false;
   }
   state.fans += Math.round((Math.floor(Math.sqrt(state.fans) * 0.8) + 4) * (1 + resLevel('mkt') * 0.12) * (newsActive('word') ? 1.6 : 1));
-  closeMonthIfDue();
   for (const r of RIVALS) {
     const cur = state.rivalFame[r.name] || r.fame;
     let gain = 6 + rnd(14);
@@ -366,6 +365,7 @@ function tick() {
     state.rivalFame[r.name] = cur + gain;
   }
   state.week++;
+  closeMonthIfDue();
 
   if (state.week % 7 === 0) {
     state.trend = state.nextTrend || TRENDS[rnd(TRENDS.length)];
