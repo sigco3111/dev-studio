@@ -1348,8 +1348,11 @@ function renderTab() {
             const tail = mode === 'sales'
               ? `<div class="hrow"><span>총 매출</span><span class="num">₩${fmt(list.reduce((a, h) => a + (h.revenue || 0), 0))}</span></div>`
               : (older.length ? `<div class="hrow"><span>나머지 ${older.length}편 평균</span><span class="num">${avg.toFixed(1)}/10</span></div>` : '');
-            return toggle + shown.map((h) => `<div class="hrow rel" data-rel="${state.history.indexOf(h)}">
-              <span>${h.title}</span><span class="num" style="color:${gradeColor(h.score)}">${val(h)}</span></div>`).join('') + tail;
+            return toggle + shown.map((h) => {
+              const si = seriesInfo(h);
+              return `<div class="hrow rel" data-rel="${state.history.indexOf(h)}">
+              <span>${h.title}${si ? ` <i style="color:#c9b6ff;font-style:normal;font-size:10.5px">시리즈${si.n}</i>` : ''}</span><span class="num" style="color:${gradeColor(h.score)}">${val(h)}</span></div>`;
+            }).join('') + tail;
           })()
         : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>') : '') +
       (() => {
@@ -1367,6 +1370,12 @@ function renderTab() {
   }
 }
 
+function seriesInfo(h) {
+  const idx = state.history.indexOf(h);
+  if (idx < 0) return null;
+  const before = state.history.slice(0, idx).filter((x) => x.genre === h.genre).length;
+  return before > 0 ? { n: before + 1, prev: before } : null;
+}
 function openRelease(i) {
   const h = state.history[i];
   if (!h) return;
@@ -1386,7 +1395,8 @@ function openRelease(i) {
     `<div><span>판매</span><b>${fmt(h.sales)}개</b></div>` +
     `<div><span>매출</span><b>${rev}</b></div>` +
     `<div><span>팬 증가</span><b>${fan}</b></div>` +
-    `<div><span>발매</span><b>${year}년차 ${month}월 ${wk}주</b></div>`;
+    `<div><span>발매</span><b>${year}년차 ${month}월 ${wk}주</b></div>` +
+    (seriesInfo(h) ? `<div><span>시리즈</span><b style="color:#c9b6ff">${h.genre} ${seriesInfo(h).n}번째</b></div>` : '');
   const others = state.history.filter((x) => x !== h);
   const avg = others.length ? others.reduce((a, x) => a + x.score, 0) / others.length : 0;
   const best = others.length ? Math.max(...others.map((x) => x.score)) : 0;
