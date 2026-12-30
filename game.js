@@ -388,6 +388,9 @@ function tick() {
     state.rivalFame[r.name] = cur + gain;
   }
   state.week++;
+  if (state.lastRelease && state.week === state.lastRelease.week + 1) {
+    addFeed(`「${state.lastRelease.title}」 첫 주 ${fmt(state.lastRelease.firstWeek)}개 판매 — 발매 첫 주에 전체 판매의 35%가 나갔다`, 'growth');
+  }
   resetMonthIfDue();
   closeMonthIfDue();
 
@@ -987,6 +990,7 @@ function ship() {
   if (state.hype) addFeed(`홍보 효과가 끝났다 (홍보 ×${state.hype})`, 'build');
   state.hype = 0;
   state.royalty = state.history.reduce((a, h) => a + Math.round(h.score * 110 * (1 + Math.sqrt(state.fans) / 60)), 0);
+  state.lastRelease = { title: p.title, sales, week: state.week, firstWeek: Math.round(sales * 0.35) };
 
   $('reviewTitle').textContent = p.title;
   const lbl2 = $('modalLbl'); if (lbl2) lbl2.textContent = '발매 리뷰';
