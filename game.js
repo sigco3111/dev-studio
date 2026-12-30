@@ -141,6 +141,20 @@ const RIVAL_LINES = [
   (a, b) => `${a}${iGa(a)} ${b}의 방식을 두고 한마디 했다`,
   (a, b) => `${a}${waGwa(a)} ${b}${iGa(b)} 자리 배치 때문에 신경전을 벌였다`,
 ];
+const AMBIENT_LINES = [
+  '창밖으로 비가 내린다 — 사무실이 조용하다',
+  '탕비실 커피 머신이 새로 들어왔다',
+  '누군가 탁구대에 공을 두고 갔다',
+  '복도에서 다른 스튜디오 신작 이야기가 들린다',
+  '사무실 화분에 새 잎이 났다',
+  '간식 봉지가 하나 비었다',
+  '창가 자리 햇빛이 좋아 다들 그쪽으로 몰렸다',
+  '오락기에서 하이스코어가 갱신됐다',
+  '택배 상자가 복도에 쌓여 있다',
+  '회의실 화이트보드가 지워졌다',
+  '에어컨 소리가 유난히 크다',
+  '누군가 새 키보드를 자랑했다',
+];
 const bondKey = (a, b) => [a, b].sort().join('|');
 let state = null;
 let autoTimer = null;
@@ -498,6 +512,7 @@ function observeWeek() {
   if (!pool.length) return;
   if (!alive.length) addFeed('전원이 지쳐 사무실이 조용하다 — 휴식이 필요하다', 'rival');
   if (!makeupBeat(pool) && Math.random() < 0.55) relationBeat(pool);
+  if (Math.random() < 0.3) addFeed(AMBIENT_LINES[rnd(AMBIENT_LINES.length)], 'life');
   const n = 1 + (Math.random() < 0.45 ? 1 : 0);
   for (let i = 0; i < n; i++) {
     for (let attempt = 0; attempt < 5; attempt++) {
