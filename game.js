@@ -1322,11 +1322,12 @@ function openRelease(i) {
   const year = 1 + Math.floor((h.week - 1) / 48);
   const month = 1 + Math.floor(((h.week - 1) % 48) / 4);
   const wk = 1 + ((h.week - 1) % 4);
+  const grade = h.grade || (h.score >= 9 ? '전설' : h.score >= 7 ? '대작' : h.score >= 5 ? '수작' : h.score >= 3 ? '무난' : '혹평');
   const rev = h.revenue != null ? '₩' + fmt(h.revenue) : '기록 없음';
   const fan = h.fans != null ? '+' + fmt(h.fans) + '명' : '기록 없음';
   $('relRows').innerHTML =
     `<div><span>장르</span><b>${h.genre}</b></div>` +
-    `<div><span>등급</span><b style="color:${col}">${h.grade}</b></div>` +
+    `<div><span>등급</span><b style="color:${col}">${grade}</b></div>` +
     `<div><span>판매</span><b>${fmt(h.sales)}개</b></div>` +
     `<div><span>매출</span><b>${rev}</b></div>` +
     `<div><span>팬 증가</span><b>${fan}</b></div>` +
