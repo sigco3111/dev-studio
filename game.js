@@ -1338,7 +1338,8 @@ function openRelease(i) {
   let cmp = '';
   if (!others.length) cmp = '첫 작품입니다. 다음 작품의 기준선이 됩니다.';
   else if (h.score > best) cmp = `자체 최고 기록 — 다른 작품 최고 ${best}/10을 넘었습니다`;
-  else if (h.score >= avg) cmp = `다른 작품 평균 ${avg.toFixed(1)}/10보다 ${(h.score - avg).toFixed(1)} 높습니다`;
+  else if (Math.abs(h.score - avg) < 0.05) cmp = `다른 작품 평균 ${avg.toFixed(1)}/10과 같습니다`;
+  else if (h.score > avg) cmp = `다른 작품 평균 ${avg.toFixed(1)}/10보다 ${(h.score - avg).toFixed(1)} 높습니다`;
   else cmp = `다른 작품 평균 ${avg.toFixed(1)}/10보다 ${(avg - h.score).toFixed(1)} 낮습니다`;
   $('relLines').innerHTML =
     (h.fans != null ? `발매 후 팬 ${fmt(h.fansBefore)} → ${fmt(h.fansBefore + h.fans)}명` : `현재 팬 ${fmt(state.fans)}명`) +
