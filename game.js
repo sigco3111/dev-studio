@@ -53,6 +53,8 @@ const FACILITIES = [
   { key: 'desk', name: '개발 장비', desc: '개발 진행 +6%/Lv', cost: 1500000, growth: 1.8, max: 5 },
   { key: 'gear', name: '그래픽 장비', desc: '수치 상승 +8%/Lv', cost: 2000000, growth: 1.9, max: 5 },
   { key: 'lounge', name: '휴게실', desc: '기운 소모 -8%, 휴식 +8/Lv', cost: 1200000, growth: 1.8, max: 5 },
+  { key: 'server', name: '서버실', desc: '주간 로열티 +8%/Lv', cost: 1800000, growth: 1.85, max: 5 },
+  { key: 'meeting', name: '회의실', desc: '버그 발생 -6%/Lv', cost: 1400000, growth: 1.8, max: 5 },
 ];
 const facLevel = (k) => (state.facilities && state.facilities[k]) || 0;
 const facCost = (f) => Math.round(f.cost * Math.pow(f.growth, facLevel(f.key)));
@@ -148,7 +150,7 @@ function newGame() {
       { name: '준', role: '사운드', lvl: 3, energy: 71, hue: '#9a8cff', trait: '커피 러버', mood: 61, fav: '리듬 액션' },
     ],
     feed: [],
-    facilities: { desk: 0, gear: 0, lounge: 0 },
+    facilities: { desk: 0, gear: 0, lounge: 0, server: 0, meeting: 0 },
     research: { engine: 0, mkt: 0, qa: 0 },
     console: 0,
     milestones: [],
@@ -193,7 +195,8 @@ function load() {
     state = JSON.parse(raw);
     if (!state || !state.project) return false;
     if (!Array.isArray(state.feed)) state.feed = [];
-    if (!state.facilities || typeof state.facilities !== 'object') state.facilities = { desk: 0, gear: 0, lounge: 0 };
+    if (!state.facilities || typeof state.facilities !== 'object') state.facilities = { desk: 0, gear: 0, lounge: 0, server: 0, meeting: 0 };
+    for (const fk of ['desk', 'gear', 'lounge', 'server', 'meeting']) if (typeof state.facilities[fk] !== 'number') state.facilities[fk] = 0;
     if (!state.research || typeof state.research !== 'object') state.research = { engine: 0, mkt: 0, qa: 0 };
     if (!Array.isArray(state.milestones)) state.milestones = [];
     if (typeof state.console !== 'number') state.console = 0;
@@ -272,11 +275,11 @@ function tick() {
   const feuding = activePairs('rival');
   const progress = (7 + active * 1.4) * (1 + facLevel('desk') * 0.06) - feuding.length * 1.6;
   p.progress = clamp(p.progress + progress, 0, 100);
-  if (Math.random() < (0.16 + feuding.length * 0.06) * (1 - resLevel('qa') * 0.18)) p.bug++;
+  if (Math.random() < (0.16 + feuding.length * 0.06) * (1 - resLevel('qa') * 0.18) * (1 - facLevel('meeting') * 0.06)) p.bug++;
   if (p.progress >= 100) p.weeks = 0; else p.weeks = Math.max(0, p.weeks - 1);
 
   state.money = Math.max(0, state.money - weeklyCost());
-  if (state.royalty) state.money += state.royalty;
+  if (state.royalty) state.money += Math.round(state.royalty * (1 + facLevel('server') * 0.08));
   if (loanActive()) {
     state.money = Math.max(0, state.money - state.loan.weekly);
     state.loan.left -= 1;
@@ -856,7 +859,7 @@ function render() {
   $('sideRunway').textContent = Math.max(0, Math.floor(state.money / cost)) + '주';
   $('sideCount').textContent = state.history.length;
   $('sideBest').textContent = state.history.length ? Math.max(...state.history.map((h) => h.score)) + '/10' : '-';
-  const sr = $('sideRoyalty'); if (sr) sr.textContent = state.royalty ? '₩ ' + fmt(state.royalty) : '-';
+  const sr = $('sideRoyalty'); if (sr) sr.textContent = state.royalty ? '₩ ' + fmt(Math.round(state.royalty * (1 + facLevel('server') * 0.08))) : '-';
 
   $('btnShip').disabled = p.progress < 100 || !!p.shipped;
   $('btnTrain').disabled = state.money < 800000;
