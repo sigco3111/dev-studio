@@ -187,6 +187,7 @@ function makeProject(i) {
     title: t, genre: g.name, platform: g.platform,
     stats: { fun: base, orig: base, gfx: base, snd: base },
     bug: 0, progress: 0, weeks: 12,
+    series: false,
   };
 }
 
@@ -777,7 +778,7 @@ function ship() {
   const raw = (p.stats.fun * 1.15 + p.stats.orig * 1.0 + p.stats.gfx * 0.9 + p.stats.snd * 0.85) / 4;
   const score = clamp(Math.round((raw - p.bug * 3.2) / 10), 1, 10);
   const trendBonus = trendFit(p.title, p.genre, p.tags) ? 1.15 : 1;
-  const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus * (1 + resLevel('engine') * 0.10) * (1 + consoleStage() * 0.10) * (newsActive('boom') ? 1.12 : 1) * (1 + (state.hype || 0) * 0.08));
+  const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus * (1 + resLevel('engine') * 0.10) * (1 + consoleStage() * 0.10) * (newsActive('boom') ? 1.12 : 1) * (1 + (state.hype || 0) * 0.08) * (p.series ? 1.12 : 1));
   const revenue = sales * 300;
   const grade = score >= 9 ? '전설' : score >= 7 ? '대작' : score >= 5 ? '수작' : score >= 3 ? '무난' : '혹평';
   const GMETA = {
@@ -793,7 +794,7 @@ function ship() {
   state.fans += Math.round(score * 320 * (1 + Math.sqrt(state.fans) / 50));
   state.fame += score * 40 + Math.round(Math.sqrt(state.fans) * 1.2);
   p.shipped = true;
-  state.history.push({ title: p.title, score, grade, sales, week: state.week });
+  state.history.push({ title: p.title, genre: p.genre, score, grade, sales, week: state.week });
   for (const s of state.staff) {
     s.works = (s.works || 0) + 1;
     s.best = Math.max(s.best || 0, score);
@@ -856,6 +857,7 @@ function showCandidates() {
         <div class="cmeta">${c.genre} · ${c.platform} · 기본 ${c.bonus}</div>
         ${c.fit ? '<div class="cfit">트렌드 적중 · 판매 +15%</div>' : ''}
         ${(() => { const n = state.staff.filter((x) => x.fav === c.genre).length; return n ? `<div class="cfit" style="color:#9fe0ff">선호 직원 ${n}명 · 개발 +15%</div>` : ''; })()}
+        ${state.history.some((h) => h.genre === c.genre) ? '<div class="cfit" style="color:#ffd28a">시리즈 후속작 · 판매 +12%</div>' : ''}
       </div>
       <button class="btn gold" data-plan="${i}" style="flex:0 0 78px;height:32px;font-size:11.5px">기획</button>
     </div>`).join('');
@@ -877,6 +879,7 @@ function startProject(c) {
     tags: c.tags || [],
     stats: (() => { const b = clamp(c.bonus, 4, 46); return { fun: b, orig: b, gfx: b, snd: b }; })(),
     bug: 0, progress: 0, weeks: 12,
+    series: state.history.some((h) => h.genre === c.genre),
   };
   assignGoals();
   state.hype = 0;
@@ -885,7 +888,7 @@ function startProject(c) {
   $('reviewRows').style.display = '';
   $('reviewRows').style.gridTemplateColumns = '';
   $('btnNext').style.display = '';
-  addFeed(`새 작품 「${c.title}」 기획을 시작했다`, 'build');
+  addFeed(`새 작품 「${c.title}」 기획을 시작했다${state.project.series ? ' — 같은 장르 시리즈(+12%)' : ''}`, 'build');
   save(); render();
 }
 function nextProject() {
@@ -941,7 +944,7 @@ function render() {
   $('hudState').textContent = p.progress >= 100 ? '발매 대기' : '개발 중';
 
   $('projTitle').textContent = p.title;
-  $('projSub').textContent = `${p.genre} · ${p.platform}`;
+  $('projSub').textContent = `${p.genre} · ${p.platform}${p.series ? ' · 시리즈' : ''}`;
   $('statRows').innerHTML = STAT_KEYS.map(([k, n]) => {
     const v = p.stats[k];
     const lv = v >= 80 ? 3 : v >= 45 ? 2 : 1;
