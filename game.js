@@ -687,6 +687,47 @@ function hype() {
   save(); render();
 }
 
+function exportSave() {
+  try {
+    const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `dev-studio-${state.week}주.json`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    addFeed('세이브 파일을 내보냈다', 'build');
+    save(); render();
+  } catch (e) {
+    addFeed('세이브 내보내기에 실패했다', 'rival');
+    save(); render();
+  }
+}
+
+function importSaveFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result));
+      if (!data || !data.project || !Array.isArray(data.staff)) throw new Error('형식 오류');
+      state = data;
+      if (!Array.isArray(state.feed)) state.feed = [];
+      if (!state.facilities) state.facilities = { desk: 0, gear: 0, lounge: 0, server: 0, meeting: 0 };
+      if (!state.research) state.research = { engine: 0, mkt: 0, qa: 0 };
+      if (!Array.isArray(state.milestones)) state.milestones = [];
+      if (typeof state.console !== 'number') state.console = 0;
+      if (typeof state.hype !== 'number') state.hype = 0;
+      addFeed(`세이브를 불러왔다 — ${state.week}주차`, 'build');
+      save(); render();
+    } catch (e) {
+      addFeed('세이브 파일을 읽지 못했다(형식 확인 필요)', 'rival');
+      save(); render();
+    }
+  };
+  reader.readAsText(file);
+}
+
 function teamDinner() {
   if (state.money < 600000 || !state.staff.length) return;
   state.money -= 600000;
@@ -1086,7 +1127,18 @@ function renderTab() {
               style="flex:0 0 96px;height:30px;font-size:11px">중재 ₩200k</button>
           </div>`
         : '');
-    body.innerHTML = loanBlock + moraleBlock + secHead('fac', '시설 투자', '보유 ₩' + fmt(state.money)) +
+    const saveBlock =
+      `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
+        <span class="nm"><b>세이브 내보내기</b><i>현재 ${state.week}주차 상태를 파일로 저장</i></span>
+        <button class="btn" data-export="1" style="flex:0 0 96px;height:30px;font-size:11px">내보내기</button>
+      </div>
+      <div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
+        <span class="nm"><b>세이브 불러오기</b><i>내보낸 파일로 이어서 하기</i></span>
+        <label class="btn" style="flex:0 0 96px;height:30px;font-size:11px;display:grid;place-items:center;cursor:pointer">파일 선택
+          <input type="file" accept="application/json,.json" id="importFile" style="display:none">
+        </label>
+      </div>`;
+    body.innerHTML = loanBlock + moraleBlock + saveBlock + secHead('fac', '시설 투자', '보유 ₩' + fmt(state.money)) +
       (openSec.fac ? FACILITIES.map((fc) => {
         const lv = facLevel(fc.key);
         const cost = facCost(fc);
@@ -1203,6 +1255,9 @@ function bindRows() {
   document.querySelectorAll('#tabBody [data-fac]').forEach((el) => {
     el.addEventListener('click', () => buyFacility(el.dataset.fac));
   });
+  document.querySelectorAll('#tabBody [data-export]').forEach((el) => el.addEventListener('click', () => exportSave()));
+  const imp = document.getElementById('importFile');
+  if (imp) imp.addEventListener('change', (ev) => importSaveFile(ev.target.files && ev.target.files[0]));
   document.querySelectorAll('#tabBody [data-dinner]').forEach((el) => el.addEventListener('click', () => teamDinner()));
   document.querySelectorAll('#tabBody [data-mediate]').forEach((el) => el.addEventListener('click', () => mediateConflict()));
   document.querySelectorAll('#tabBody [data-negotiate]').forEach((el) => el.addEventListener('click', () => {
