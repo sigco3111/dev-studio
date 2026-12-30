@@ -35,6 +35,7 @@ const ROLES = [
   { role: '사운드', w: { snd: .7, fun: .3 } },
 ];
 const STAT_KEYS = [['fun', '재미'], ['orig', '독창성'], ['gfx', '그래픽'], ['snd', '사운드']];
+const gradeColor = (sc) => (sc >= 9 ? '#ffd451' : sc >= 7 ? '#ff8a1e' : sc >= 5 ? '#ffc36a' : sc >= 3 ? '#b9a691' : '#ff6b5a');
 const RIVALS = [
   { name: '문라이트 게임스', fame: 8420 },
   { name: '픽셀포지', fame: 7910 },
@@ -1067,13 +1068,20 @@ function renderTab() {
       secHead('rel', '발매 기록', state.history.length + '편') +
       (openSec.rel ? (state.history.length
         ? (() => {
-            const rev = state.history.slice().reverse();
-            const shown = rev.slice(0, 6);
-            const older = rev.slice(6);
+            const byScore = state.histSort === 'score';
+            const list = state.history.slice().sort((a, b) => (byScore ? b.score - a.score || b.week - a.week : b.week - a.week));
+            const shown = list.slice(0, 6);
+            const older = list.slice(6);
             const avg = older.length ? (older.reduce((a, h) => a + h.score, 0) / older.length) : 0;
-            return shown.map((h) => `<div class="hrow">
-              <span>${h.title}</span><span class="num">${h.score}/10 · ${fmt(h.sales)}개</span></div>`).join('') +
-              (older.length ? `<div class="hrow"><span>이전 ${older.length}편 평균</span><span class="num">${avg.toFixed(1)}/10</span></div>` : '');
+            const toggle = state.history.length > 1
+              ? `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center;border:0">
+                  <span class="nm"><i>${byScore ? '평점 높은 순' : '최신 순'}으로 보고 있습니다</i></span>
+                  <button class="btn" data-hsort="1" style="flex:0 0 84px;height:28px;font-size:11px">${byScore ? '최신순' : '평점순'}</button>
+                </div>`
+              : '';
+            return toggle + shown.map((h) => `<div class="hrow">
+              <span>${h.title}</span><span class="num" style="color:${gradeColor(h.score)}">${h.score}/10 · ${fmt(h.sales)}개</span></div>`).join('') +
+              (older.length ? `<div class="hrow"><span>나머지 ${older.length}편 평균</span><span class="num">${avg.toFixed(1)}/10</span></div>` : '');
           })()
         : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>') : '') +
       (() => {
@@ -1095,6 +1103,10 @@ function bindRows() {
   document.querySelectorAll('#tabBody [data-fac]').forEach((el) => {
     el.addEventListener('click', () => buyFacility(el.dataset.fac));
   });
+  document.querySelectorAll('#tabBody [data-hsort]').forEach((el) => el.addEventListener('click', () => {
+    state.histSort = state.histSort === 'score' ? 'new' : 'score';
+    save(); render();
+  }));
   document.querySelectorAll('#tabBody [data-sec]').forEach((el) => {
     el.addEventListener('click', () => {
       const k = el.dataset.sec;
