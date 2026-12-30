@@ -665,6 +665,37 @@ function hype() {
   save(); render();
 }
 
+function teamDinner() {
+  if (state.money < 600000 || !state.staff.length) return;
+  state.money -= 600000;
+  for (const s of state.staff) {
+    s.mood = clamp(s.mood + 14, 0, 100);
+    s.energy = clamp(s.energy - 5, 0, 100);
+  }
+  if (!state.bonds) state.bonds = {};
+  for (let i = 0; i < state.staff.length; i++) {
+    for (let j = i + 1; j < state.staff.length; j++) {
+      const k = bondKey(state.staff[i].name, state.staff[j].name);
+      state.bonds[k] = clamp((state.bonds[k] || 0) + 6, 0, 100);
+    }
+  }
+  addFeed('팀 회식 — 전원 기분 +14, 단짝 친밀도 +6', 'social');
+  save(); render();
+}
+
+function mediateConflict() {
+  const pairs = activePairs('rival');
+  if (!pairs.length || state.money < 200000) return;
+  const { a, b, k } = pairs[0];
+  state.money -= 200000;
+  if (state.rivals) delete state.rivals[k];
+  state.bonds[k] = Math.max(state.bonds[k] || 0, 30);
+  a.mood = clamp(a.mood + 8, 0, 100);
+  b.mood = clamp(b.mood + 8, 0, 100);
+  addFeed(`${a.name}${waGwa(a.name)} ${b.name}${iGa(b.name)} 갈등을 풀었다 — 진행 페널티 해소`, 'social');
+  save(); render();
+}
+
 function train() {
   if (state.money < 800000) return;
   state.money -= 800000;
@@ -1017,7 +1048,21 @@ function renderTab() {
           <button class="btn" data-loan="1" ${state.money >= 1000000 ? 'disabled' : ''}
             style="flex:0 0 96px;height:30px;font-size:11px">${state.money >= 1000000 ? '자금 여유' : '대출 받기'}</button>
         </div>`;
-    body.innerHTML = loanBlock + secHead('fac', '시설 투자', '보유 ₩' + fmt(state.money)) +
+    const rivalPairs = activePairs('rival');
+    const moraleBlock =
+      `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
+        <span class="nm"><b>팀 회식</b><i>전원 기분 +14, 단짝 친밀도 +6 · ₩600,000</i></span>
+        <button class="btn" data-dinner="1" ${state.money < 600000 ? 'disabled' : ''}
+          style="flex:0 0 96px;height:30px;font-size:11px">회식 ₩600k</button>
+      </div>` +
+      (rivalPairs.length
+        ? `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
+            <span class="nm"><b>갈등 중재</b><i>${rivalPairs[0].a.name} ↔ ${rivalPairs[0].b.name} 라이벌 해소 · ₩200,000</i></span>
+            <button class="btn" data-mediate="1" ${state.money < 200000 ? 'disabled' : ''}
+              style="flex:0 0 96px;height:30px;font-size:11px">중재 ₩200k</button>
+          </div>`
+        : '');
+    body.innerHTML = loanBlock + moraleBlock + secHead('fac', '시설 투자', '보유 ₩' + fmt(state.money)) +
       (openSec.fac ? FACILITIES.map((fc) => {
         const lv = facLevel(fc.key);
         const cost = facCost(fc);
@@ -1134,6 +1179,8 @@ function bindRows() {
   document.querySelectorAll('#tabBody [data-fac]').forEach((el) => {
     el.addEventListener('click', () => buyFacility(el.dataset.fac));
   });
+  document.querySelectorAll('#tabBody [data-dinner]').forEach((el) => el.addEventListener('click', () => teamDinner()));
+  document.querySelectorAll('#tabBody [data-mediate]').forEach((el) => el.addEventListener('click', () => mediateConflict()));
   document.querySelectorAll('#tabBody [data-negotiate]').forEach((el) => el.addEventListener('click', () => {
     if (!state.news || state.news.kind !== 'fee' || state.money < 500000) return;
     state.money -= 500000;
