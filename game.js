@@ -710,7 +710,7 @@ function exportSave() {
     const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `dev-studio-${state.week}주.json`;
+    a.download = `dev-studio-week-${state.week}.json`;
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
