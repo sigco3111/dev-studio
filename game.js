@@ -437,6 +437,11 @@ function tick() {
   const prevChart = state.chartRank || null;
   state.chartPrev = prevChart ? prevChart.rank : null;
   state.chartRank = { week: state.week, rank: myChartRank() };
+  const chartTopNow = weeklyChart()[0];
+  if (chartTopNow && chartTopNow.me && state.staff.length) {
+    for (const s of state.staff) s.mood = clamp(s.mood + 4, 0, 100);
+    addFeed(`「${chartTopNow.title}」 주간 1위 소식 — 전 직원 사기 +4`, 'growth');
+  }
   if (state.lastRelease && state.week === state.lastRelease.week + 1) {
     addFeed(`「${state.lastRelease.title}」 첫 주 ${fmt(state.lastRelease.firstWeek)}개 판매 — 발매 첫 주에 전체 판매의 35%가 나갔다`, 'growth');
   }
