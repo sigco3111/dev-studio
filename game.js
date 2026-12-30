@@ -753,6 +753,10 @@ function ship() {
   state.fame += score * 40 + Math.round(Math.sqrt(state.fans) * 1.2);
   p.shipped = true;
   state.history.push({ title: p.title, score, grade, sales, week: state.week });
+  for (const s of state.staff) {
+    s.works = (s.works || 0) + 1;
+    s.best = Math.max(s.best || 0, score);
+  }
   state.royalty = state.history.reduce((a, h) => a + Math.round(h.score * 110 * (1 + Math.sqrt(state.fans) / 60)), 0);
 
   $('reviewTitle').textContent = p.title;
@@ -971,7 +975,7 @@ function renderTab() {
         <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
         <span class="nm"><b>${s.name} · ${s.role} Lv.${s.lvl}</b>
           <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'} · <span style="color:#8fd0ff">성장 ${Math.round((s.xp || 0) / xpNeed(s) * 100)}%</span></i>
-          <i class="tags">${s.fav && s.fav === state.project.genre ? `<span style="color:#9fe0ff">선호 ${s.fav} +15%</span>` : ''}${(() => { const b = bestBond(s); return b && b.v >= 40 ? `<span style="color:#ffb04a">단짝 ${b.name}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? `<span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}${s.goal ? `<span style="color:${s.goal.done ? '#8fe0a0' : '#c9b6ff'}">${s.goal.done ? '목표 달성' : '목표 ' + STAT_NAME[s.goal.k] + ' ' + s.goal.target}</span>` : ''}</i></span>
+          <i class="tags">${s.fav && s.fav === state.project.genre ? `<span style="color:#9fe0ff">선호 ${s.fav} +15%</span>` : ''}${(() => { const b = bestBond(s); return b && b.v >= 40 ? `<span style="color:#ffb04a">단짝 ${b.name}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? `<span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}${s.goal ? `<span style="color:${s.goal.done ? '#8fe0a0' : '#c9b6ff'}">${s.goal.done ? '목표 달성' : '목표 ' + STAT_NAME[s.goal.k] + ' ' + s.goal.target}</span>` : ''}${s.works ? `<span style="color:#a9c8ff">참여 ${s.works}편 · 최고 ${s.best || 0}/10</span>` : ''}</i></span>
         <span class="en"><i style="width:${s.energy}%"></i></span>
       </div>`).join('') +
       Array.from({ length: Math.max(0, 4 - state.staff.length) }, () => `
