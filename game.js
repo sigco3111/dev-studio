@@ -1046,6 +1046,7 @@ function renderTab() {
          <div class="hrow" style="border:0;padding-top:0"><span style="color:#c2a891;font-size:11px">${state.news.desc}</span></div>`
       : `<div class="hrow" style="border:0"><span style="color:#8d7a68">시장 뉴스 없음</span><span class="num" style="color:#8d7a68">조용한 시장</span></div>`;
     body.innerHTML = secHead('rank', '라이벌 랭킹 · 명성', '트렌드 · ' + state.trend) +
+      `<div class="hrow" style="border:0;padding-bottom:2px"><span style="color:#9fe0ff;font-weight:900">다음 유행 조짐</span><span class="num" style="color:#9fe0ff">${state.nextTrend || '-'} · ${7 - (state.week % 7)}주 후</span></div>` +
       newsRow +
       (openSec.rank ? all.map((r, i) => `<div class="rk ${r.me ? 'me' : ''}"><i>${i + 1}</i><span>${r.name}</span>
         <span class="sc num">${fmt(r.fame)}</span></div>`).join('') : '') +
@@ -1058,7 +1059,6 @@ function renderTab() {
           `<div class="hrow"><span>1위와 격차</span><span class="num" style="color:#ff9a8a">-${fmt(topGap)}</span></div>`;
       })() +
       `<div class="hrow"><span>주가</span><span class="num">${(1 + state.fame / 500).toFixed(1)}배</span></div>` +
-      `<div class="hrow"><span>다음 유행 조짐</span><span class="num" style="color:#9fe0ff">${state.nextTrend || '-'} · ${7 - (state.week % 7)}주 후</span></div>` +
       `<div class="hrow"><span>기술 연구</span><span class="num">엔진 ${resLevel('engine')} · 마케팅 ${resLevel('mkt')} · QA ${resLevel('qa')}</span></div>` +
       secHead('rel', '발매 기록', state.history.length + '편') +
       (openSec.rel ? (state.history.length
