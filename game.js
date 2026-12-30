@@ -98,6 +98,27 @@ const MILESTONES = [
   } },
   { key: 'bonds3', label: '단짝 3쌍', test: () => Object.values(state.bonds || {}).filter((v) => v >= 60).length >= 3 },
 ];
+function yearOf(week) { return Math.floor((week - 1) / 48); }
+function ensureYearGoal() {
+  const yr = yearOf(state.week);
+  if (state.yearGoal && state.yearGoal.year === yr) return;
+  const prevReleases = state.history.filter((h) => h.week > state.week - 48 && h.week <= state.week).length;
+  const target = Math.max(2, prevReleases + 1);
+  state.yearGoal = { year: yr, target, done: false, bonus: 5000000 + target * 200000 };
+  if (yr > 0) addFeed(`${yr}년차 목표 — 한 해 발매 ${target}편`, 'growth');
+}
+function checkYearGoal() {
+  if (!state.yearGoal || state.yearGoal.done) return;
+  const g = state.yearGoal;
+  const made = state.history.filter((h) => h.week > state.week - 48 && h.week <= state.week).length;
+  if (made >= g.target) {
+    g.done = true;
+    state.money += g.bonus;
+    state.fame += 300;
+    addFeed(`${yearOf(state.week)}년차 목표 달성 — 발매 ${made}편, 보너스 ₩${fmt(g.bonus)} · 명성 +300`, 'growth');
+  }
+}
+
 function checkMilestones() {
   if (!state.milestones) state.milestones = [];
   const have = new Set(state.milestones.map((m) => m.key));
@@ -230,6 +251,7 @@ function load() {
     if (typeof state.console !== 'number') state.console = 0;
     if (typeof state.lastSettledYear !== 'number') state.lastSettledYear = 0;
     if (!state.nextTrend || state.nextTrend === state.trend) state.nextTrend = pickNextTrend(state.trend);
+    if (!state.yearGoal) state.yearGoal = null;
     if (typeof state.money !== 'number' || state.money < 0) state.money = Math.max(0, state.money || 0);
     if (state.project && state.project.stats) {
       for (const k of ['fun', 'orig', 'gfx', 'snd']) {
@@ -357,6 +379,8 @@ function tick() {
     if (state.news.weeks <= 0) { addFeed(`시장 뉴스 종료 — ${state.news.label}`, 'build'); state.news = null; }
   }
 
+  ensureYearGoal();
+  checkYearGoal();
   checkMilestones();
   observeWeek();
 
@@ -1164,7 +1188,16 @@ function renderTab() {
            <button class="btn" data-autorule="1" style="flex:0 0 96px;height:28px;font-size:11px">규칙 바꾸기</button>
          </div>`
       : '';
-    body.innerHTML = autoNote + loanBlock + moraleBlock + saveBlock + secHead('fac', '시설 투자', '보유 ₩' + fmt(state.money)) +
+    ensureYearGoal();
+    const yg = state.yearGoal;
+    const made = state.history.filter((h) => h.week > state.week - 48 && h.week <= state.week).length;
+    const goalRow = yg
+      ? `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
+          <span class="nm"><b>${yg.year}년차 목표</b><i>한 해 발매 ${yg.target}편 · 보너스 ₩${fmt(yg.bonus)} + 명성 300</i></span>
+          <span class="chip ${yg.done ? 'gold' : ''}" style="flex:0 0 96px;justify-content:center">${yg.done ? '달성' : made + '/' + yg.target}</span>
+        </div>`
+      : '';
+    body.innerHTML = goalRow + autoNote + loanBlock + moraleBlock + saveBlock + secHead('fac', '시설 투자', '보유 ₩' + fmt(state.money)) +
       (openSec.fac ? FACILITIES.map((fc) => {
         const lv = facLevel(fc.key);
         const cost = facCost(fc);
