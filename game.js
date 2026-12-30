@@ -145,6 +145,7 @@ const hasJong = (w) => {
 };
 const waGwa = (w) => (hasJong(w) ? '과' : '와');
 const iGa = (w) => (hasJong(w) ? '이' : '가');
+const eulReul = (w) => (hasJong(w) ? '을' : '를');
 const SOCIAL_LINES = [
   (a, b) => `${a}${waGwa(a)} ${b}${iGa(b)} 점심을 같이 먹었다`,
   (a, b) => `${a}${iGa(a)} ${b}에게 아이디어를 설명했다`,
@@ -400,6 +401,7 @@ function tick() {
   if (Math.random() < 0.42 && state.week % 2 === 0) openEvent();
   else if (!pendingEvent) maybeScout();
   if (!pendingEvent) maybeRecruit();
+  if (!pendingEvent) maybeBreakdown();
   const curYear = Math.floor(state.week / 48);
   if (!pendingEvent && curYear > (state.lastSettledYear || 0)) {
     state.lastSettledYear = curYear;
@@ -598,6 +600,28 @@ function openYearSettlement(yr) {
   injectAll();
 }
 
+const BREAK_NAMES = { desk: '개발 장비', gear: '그래픽 장비', lounge: '휴게실 설비' };
+function maybeBreakdown() {
+  if (pendingEvent) return;
+  if (state.staff.length < 2) return;
+  if (state.week - (state.lastBreak || 0) < 6) return;
+  if (Math.random() > 0.05) return;
+  const keys = ['desk', 'gear'];
+  const key = keys[rnd(keys.length)];
+  state.lastBreak = state.week;
+  const s = state.staff[rnd(state.staff.length)];
+  pendingEvent = { kind: 'fix', fac: key, cost: 400000, staff: s };
+  $('evYes').textContent = '수리';
+  $('evNo').textContent = '그냥 쓴다';
+  $('evNo').style.display = '';
+  $('toast').setAttribute('heading', '장비 고장');
+  $('evTitle').textContent = `${BREAK_NAMES[key]} 고장`;
+  $('evMsg').textContent = `${s.name}${iGa(s.name)} 알렸습니다. "${BREAK_NAMES[key]}에서 이상한 소리가 나요." (수리 ₩${fmt(400000)}, 그냥 쓰면 버그 +2)`;
+  $('eventWrap').classList.add('on');
+  setTimeout(() => { try { $('toast').arrive(`${BREAK_NAMES[key]}${iGa(BREAK_NAMES[key])} 고장났습니다`); } catch (e) {} }, 60);
+  injectAll();
+}
+
 function maybeRecruit() {
   if (pendingEvent || state.staff.length >= 8) return;
   if (state.week - (state.lastRecruit || 0) < 5) return;
@@ -672,13 +696,14 @@ function autoResolvePending() {
   const e = pendingEvent;
   const rule = state.autoRule || 'balance';
   if (e.kind === 'year') return resolveEvent(false);
-  const cost = e.kind === 'idea' ? 200000 : e.kind === 'scout' ? e.offer : e.kind === 'recruit' ? e.fee : 0;
+  const cost = e.kind === 'idea' ? 200000 : e.kind === 'scout' ? e.offer : e.kind === 'recruit' ? e.fee : e.kind === 'fix' ? e.cost : 0;
   const affordable = state.money > cost;
   if (rule === 'accept') return resolveEvent(affordable);
   if (rule === 'decline') return resolveEvent(false);
   if (e.kind === 'idea') return resolveEvent(state.money > 500000);
   if (e.kind === 'scout') return resolveEvent(state.money > e.offer * 2);
   if (e.kind === 'recruit') return resolveEvent(state.money > e.fee * 2);
+  if (e.kind === 'fix') return resolveEvent(state.money > e.cost * 2);
   return resolveEvent(false);
 }
 
@@ -718,6 +743,17 @@ function resolveEvent(accept) {
       state.staff = state.staff.filter((x) => x !== e.staff);
       state.fame += 25;
       addFeed(`${e.staff.name}${iGa(e.staff.name)} ${e.rival}로 이직했다 — 명성 +25`, 'rival');
+    }
+    save(); render();
+    return;
+  }
+  if (e.kind === 'fix') {
+    if (accept && state.money >= e.cost) {
+      state.money -= e.cost;
+      addFeed(`${BREAK_NAMES[e.fac]}${eulReul(BREAK_NAMES[e.fac])} 고쳤다 — ₩${fmt(e.cost)} 지출`, 'build');
+    } else {
+      state.project.bug += 2;
+      addFeed(`${BREAK_NAMES[e.fac]}${iGa(BREAK_NAMES[e.fac])} 고장난 채로 남았다 — 버그 +2`, 'rival');
     }
     save(); render();
     return;
