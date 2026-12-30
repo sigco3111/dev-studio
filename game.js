@@ -1240,11 +1240,13 @@ function boot() {
       app.style.transformOrigin = 'top left';
       app.style.marginLeft = Math.max(0, (w - 1440 * s) / 2) + 'px';
       document.body.style.height = (900 * s) + 'px';
+      document.body.style.overflow = 'hidden';
     } else {
       app.style.transform = '';
       app.style.transformOrigin = '';
       app.style.marginLeft = '';
       document.body.style.height = '';
+      document.body.style.overflow = '';
     }
   };
   fit(); window.addEventListener('resize', fit);
