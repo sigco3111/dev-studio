@@ -1035,7 +1035,7 @@ function ship() {
   const chartRows = weeklyChart();
   const chartIdx = chartRows.findIndex((r) => r.me);
   if (chartIdx >= 0) {
-    addFeed(`「${p.title}」 주간 차트 ${chartIdx + 1}위로 데뷔 — 이번 주 ${fmt(chartRows[chartIdx].sales)}개`, 'growth');
+    addFeed(`「${p.title}」 주간 차트 ${chartIdx + 1}위로 데뷔 — 이번 주 <span style="white-space:nowrap">${fmt(chartRows[chartIdx].sales)}개</span>`, 'growth');
   }
   for (const s of state.staff) {
     s.works = (s.works || 0) + 1;
@@ -1414,7 +1414,7 @@ function renderTab() {
       (openSec.feed ? (f.length ? f.slice(0, 14).map((x) => {
         const c = FEED_HUE[x.kind] || '#e8d5bd';
         return `<div class="hrow" style="gap:8px">
-        <span style="color:#b9a691;min-width:34px">${x.week}주</span><span style="flex:1;color:${c}">${x.text}</span></div>`;
+        <span style="color:#b9a691;min-width:34px;white-space:nowrap">${x.week}주</span><span style="flex:1;color:${c};word-break:keep-all">${x.text}</span></div>`;
       }).join('')
         : '<div class="hrow"><span>아직 관찰 기록이 없습니다. 다음 주를 눌러보세요</span></div>') : '');
   } else {
