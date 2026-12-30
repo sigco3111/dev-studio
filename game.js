@@ -146,6 +146,12 @@ const hasJong = (w) => {
 const waGwa = (w) => (hasJong(w) ? '과' : '와');
 const iGa = (w) => (hasJong(w) ? '이' : '가');
 const eulReul = (w) => (hasJong(w) ? '을' : '를');
+const ADAPT_WEEKS = 4;
+function adaptingLeft(s) {
+  if (s.joined == null) return 0;
+  const left = ADAPT_WEEKS - (state.week - s.joined);
+  return left > 0 ? left : 0;
+}
 const SOCIAL_LINES = [
   (a, b) => `${a}${waGwa(a)} ${b}${iGa(b)} 점심을 같이 먹었다`,
   (a, b) => `${a}${iGa(a)} ${b}에게 아이디어를 설명했다`,
@@ -274,6 +280,7 @@ function load() {
       state.rivalFame = {};
       for (const r of RIVALS) state.rivalFame[r.name] = r.fame;
     }
+    (state.staff || []).forEach((s) => { if (s.joined === undefined) s.joined = null; });
     const used = new Set((state.staff || []).map((s) => s.trait).filter(Boolean));
     const spare = TRAIT_NAMES.filter((t) => !used.has(t));
     (state.staff || []).forEach((s) => {
@@ -311,7 +318,8 @@ function tick() {
     const partner = state.staff.find((o) => o !== s && o.energy >= 15 && bondOf(s.name, o.name) >= 60);
     const synergy = partner ? 1.05 : 1;
     const favMatch = s.fav && s.fav === p.genre ? 1.15 : 1;
-    const power = (0.7 + s.lvl * 0.18 + s.energy / 240) * (t.work || 1) * (1 + facLevel('gear') * 0.08) * synergy * favMatch;
+    const adapt = adaptingLeft(s) > 0 ? 0.72 : 1;
+    const power = (0.7 + s.lvl * 0.18 + s.energy / 240) * (t.work || 1) * (1 + facLevel('gear') * 0.08) * synergy * favMatch * adapt;
     const role = ROLES.find((r) => r.role === s.role) || ROLES[0];
     for (const [k, w] of Object.entries(role.w)) {
       p.stats[k] = clamp(Math.round(p.stats[k] + power * w * 3.2 * (t[k] || 1)), 0, 100);
@@ -546,6 +554,11 @@ function addFeed(text, kind) {
 function observeWeek() {
   if (!state.feed) state.feed = [];
   bumpBonds();
+  for (const s of state.staff) {
+    if (s.joined != null && state.week - s.joined === ADAPT_WEEKS) {
+      addFeed(`${s.name}${iGa(s.name)} 팀에 적응을 마쳤다 — 업무 효율 100%`, 'growth');
+    }
+  }
   const alive = state.staff.filter((s) => s.energy >= 15);
   // 전원이 지쳐도 사무실은 조용히 굴러간다: 관계 이벤트는 전체 인원으로 계속 돌린다
   const pool = alive.length ? alive : state.staff;
@@ -721,7 +734,7 @@ function resolveEvent(accept) {
       state.money -= e.fee;
       state.staff.push({
         name: e.name, role: e.role, lvl: e.lvl, energy: 80, hue: HIRE_HUES[state.staff.length % HIRE_HUES.length],
-        trait: e.trait, mood: 66, fav: GENRES[rnd(GENRES.length)].name,
+        trait: e.trait, mood: 66, fav: GENRES[rnd(GENRES.length)].name, joined: state.week,
       });
       addFeed(`${e.name}(${e.role} Lv.${e.lvl})${iGa(e.name)} ${e.rival}에서 우리 스튜디오로 왔다`, 'build');
       checkMilestones();
@@ -879,7 +892,7 @@ function hire() {
   state.money -= cost;
   state.staff.push({
     name, role, lvl: 1 + rnd(3), energy: 78, hue: HIRE_HUES[state.staff.length % HIRE_HUES.length],
-    trait, mood: 62, fav: GENRES[rnd(GENRES.length)].name,
+    trait, mood: 62, fav: GENRES[rnd(GENRES.length)].name, joined: state.week,
   });
   addFeed(`${name}(${role})가 새로 합류했다`, 'build');
   checkMilestones();
@@ -1212,7 +1225,7 @@ function renderTab() {
         <span class="av" style="background:linear-gradient(180deg,#ffe4a6,${s.hue})">${s.name[0]}</span>
         <span class="nm"><b>${s.name} · ${s.role} Lv.${s.lvl}</b>
           <i>${s.trait} · <span style="color:${moodHue(s.mood)}">${moodLabel(s.mood)}</span> · ${s.energy >= 60 ? '작업 중' : s.energy >= 15 ? '지침' : '기운 없음'} · <span style="color:#8fd0ff">성장 ${Math.round((s.xp || 0) / xpNeed(s) * 100)}%</span></i>
-          <i class="tags">${s.fav && s.fav === state.project.genre ? `<span style="color:#9fe0ff">선호 ${s.fav} +15%</span>` : ''}${(() => { const b = bestBond(s); return b && b.v >= 40 ? `<span style="color:#ffb04a">단짝 ${b.name}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? `<span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}${s.goal ? `<span style="color:${s.goal.done ? '#8fe0a0' : '#c9b6ff'}">${s.goal.done ? '목표 달성' : '목표 ' + STAT_NAME[s.goal.k] + ' ' + s.goal.target}</span>` : ''}${s.works ? `<span style="color:#a9c8ff">참여 ${s.works}편 · 최고 ${s.best || 0}/10</span>` : ''}</i></span>
+          <i class="tags">${adaptingLeft(s) ? `<span style="color:#ffd08a">적응 중 ${adaptingLeft(s)}주 -28%</span>` : ''}${s.fav && s.fav === state.project.genre ? `<span style="color:#9fe0ff">선호 ${s.fav} +15%</span>` : ''}${(() => { const b = bestBond(s); return b && b.v >= 40 ? `<span style="color:#ffb04a">단짝 ${b.name}</span>` : ''; })()}${(() => { const r = rivalOf(s); return r ? `<span style="color:#ff7080">라이벌 ${r.name}</span>` : ''; })()}${s.goal ? `<span style="color:${s.goal.done ? '#8fe0a0' : '#c9b6ff'}">${s.goal.done ? '목표 달성' : '목표 ' + STAT_NAME[s.goal.k] + ' ' + s.goal.target}</span>` : ''}${s.works ? `<span style="color:#a9c8ff">참여 ${s.works}편 · 최고 ${s.best || 0}/10</span>` : ''}</i></span>
         <span class="en"><i style="width:${s.energy}%"></i></span>
       </div>`).join('') +
       Array.from({ length: Math.max(0, 4 - state.staff.length) }, () => `
