@@ -1072,7 +1072,14 @@ function renderTab() {
       .sort((a, b) => b.fame - a.fame);
     const newsRow = state.news && state.news.weeks > 0
       ? `<div class="hrow" style="border:0"><span style="color:#ffc36a;font-weight:900">${state.news.label}</span><span class="num" style="color:#ffc36a">${state.news.weeks}주 남음</span></div>
-         <div class="hrow" style="border:0;padding-top:0"><span style="color:#c2a891;font-size:11px">${state.news.desc}</span></div>`
+         <div class="hrow" style="border:0;padding-top:0"><span style="color:#c2a891;font-size:11px">${state.news.desc}</span></div>` +
+        (state.news.kind === 'fee'
+          ? `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center;border:0">
+              <span class="nm"><i>플랫폼과 협상해 수수료 인상을 바로 끝낼 수 있습니다</i></span>
+              <button class="btn" data-negotiate="1" ${state.money < 500000 ? 'disabled' : ''}
+                style="flex:0 0 96px;height:28px;font-size:11px">협상 ₩500k</button>
+            </div>`
+          : '')
       : `<div class="hrow" style="border:0"><span style="color:#8d7a68">시장 뉴스 없음</span><span class="num" style="color:#8d7a68">조용한 시장</span></div>`;
     body.innerHTML = secHead('rank', '라이벌 랭킹 · 명성', '트렌드 · ' + state.trend) +
       `<div class="hrow" style="border:0;padding-bottom:2px"><span style="color:#9fe0ff;font-weight:900">다음 유행 조짐</span><span class="num" style="color:#9fe0ff">${state.nextTrend || '-'} · ${7 - (state.week % 7)}주 후</span></div>` +
@@ -1127,6 +1134,13 @@ function bindRows() {
   document.querySelectorAll('#tabBody [data-fac]').forEach((el) => {
     el.addEventListener('click', () => buyFacility(el.dataset.fac));
   });
+  document.querySelectorAll('#tabBody [data-negotiate]').forEach((el) => el.addEventListener('click', () => {
+    if (!state.news || state.news.kind !== 'fee' || state.money < 500000) return;
+    state.money -= 500000;
+    addFeed(`플랫폼과 협상해 수수료 인상을 끝냈다 — ₩${fmt(500000)} 지출`, 'build');
+    state.news = null;
+    save(); render();
+  }));
   document.querySelectorAll('#tabBody [data-hsort]').forEach((el) => el.addEventListener('click', () => {
     state.histSort = state.histSort === 'score' ? 'new' : 'score';
     save(); render();
