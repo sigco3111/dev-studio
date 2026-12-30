@@ -178,6 +178,10 @@ const AMBIENT_LINES = [
   '간식 봉지가 하나 비었다',
   '창가 자리 햇빛이 좋아 다들 그쪽으로 몰렸다',
   '오락기에서 하이스코어가 갱신됐다',
+  '신입이 회의실 화이트보드 앞에서 한참 서 있다',
+  '탕비실에서 장비 고장 이야기가 오간다',
+  '월말 정산서를 뽑아 벽에 붙여 두었다',
+  '누군가 발매 기록 화면을 훑어보고 웃었다',
   '택배 상자가 복도에 쌓여 있다',
   '회의실 화이트보드가 지워졌다',
   '에어컨 소리가 유난히 크다',
@@ -351,6 +355,13 @@ function tick() {
   if (!state.monthly) state.monthly = { income: 0, cost: 0, fans0: state.fans || 0, lastClosed: 0 };
   state.monthly.income += weekRoyalty;
   state.monthly.cost += weekCost;
+  if (weekRoyalty > 0) {
+    const best = state.royaltyBest || 0;
+    if (weekRoyalty > best) {
+      state.royaltyBest = weekRoyalty;
+      if (best > 0) addFeed(`주간 로열티 최고 기록 — ₩${fmt(weekRoyalty)} (지난 최고 ₩${fmt(best)})`, 'growth');
+    }
+  }
   if (loanActive()) {
     state.money = Math.max(0, state.money - state.loan.weekly);
     state.loan.left -= 1;
@@ -557,6 +568,8 @@ function observeWeek() {
   for (const s of state.staff) {
     if (s.joined != null && state.week - s.joined === ADAPT_WEEKS) {
       addFeed(`${s.name}${iGa(s.name)} 팀에 적응을 마쳤다 — 업무 효율 100%`, 'growth');
+    } else if (s.joined != null && state.week - s.joined === 1) {
+      addFeed(`${s.name}${iGa(s.name)} 첫 주를 보냈다 — 아직 손이 느리다(업무 72%)`, 'growth');
     }
   }
   const alive = state.staff.filter((s) => s.energy >= 15);
