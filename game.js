@@ -22,6 +22,7 @@ const MARKET_NEWS = [
   { kind: 'boom', label: '경쟁작 대박', desc: '대형 신작이 시장을 키웠다 · 이번 작품 판매 +12%', weeks: 3 },
   { kind: 'fee', label: '플랫폼 수수료 인상', desc: '플랫폼 수수료가 올랐다 · 주간 비용 +12%', weeks: 3 },
   { kind: 'word', label: '커뮤니티 입소문', desc: '입소문이 돌고 있다 · 주간 팬 유입 +60%', weeks: 3 },
+  { kind: 'pick', label: '플랫폼 추천작 선정', desc: '스토어가 우리 작품을 밀어줬다 · 주간 로열티 +25%', weeks: 3 },
 ];
 const newsActive = (kind) => !!(state.news && state.news.kind === kind && state.news.weeks > 0);
 const pickNextTrend = (cur) => {
@@ -419,7 +420,7 @@ function tick() {
   if (p.progress >= 100) p.weeks = 0; else p.weeks = Math.max(0, p.weeks - 1);
 
   const weekCost = weeklyCost();
-  const weekRoyalty = state.royalty ? Math.round(state.royalty * (1 + facLevel('server') * 0.08)) : 0;
+  const weekRoyalty = state.royalty ? Math.round(state.royalty * (1 + facLevel('server') * 0.08) * (newsActive('pick') ? 1.25 : 1)) : 0;
   state.money = Math.max(0, state.money - weekCost);
   if (weekRoyalty) state.money += weekRoyalty;
   if (!state.monthly) state.monthly = { income: 0, cost: 0, fans0: state.fans || 0, lastClosed: 0 };
