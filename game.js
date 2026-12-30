@@ -1274,7 +1274,7 @@ function render() {
   if (hb) {
     const h = state.hype || 0;
     const hCost = hypeCost();
-    hb.textContent = h >= 3 ? '홍보 최대 (+24%)' : `홍보 (+${(h + 1) * 8}%) -₩${hCost / 1000}k`;
+    hb.textContent = h >= 3 ? '홍보 최대 +24%' : `홍보 +${(h + 1) * 8}% ₩${hCost / 1000}k`;
     hb.disabled = h >= 3 || state.money < hCost;
   }
   const hchip = $('projHype');
