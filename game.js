@@ -1417,7 +1417,14 @@ function renderTab() {
             const tail = mode === 'sales'
               ? `<div class="hrow"><span>총 매출</span><span class="num">₩${fmt(list.reduce((a, h) => a + (h.revenue || 0), 0))}</span></div>`
               : (older.length ? `<div class="hrow"><span>나머지 ${older.length}편 평균</span><span class="num">${avg.toFixed(1)}/10</span></div>` : '');
-            return toggle + shown.map((h) => {
+            const totSales = state.history.reduce((a, h) => a + (h.sales || 0), 0);
+            const avgScore = state.history.reduce((a, h) => a + h.score, 0) / state.history.length;
+            const bestRel = state.history.slice().sort((a, b) => (b.revenue || 0) - (a.revenue || 0))[0];
+            const summary = `<div class="hrow"><span>누적 판매</span><span class="num">${fmt(totSales)}개 · 평균 ${avgScore.toFixed(1)}/10</span></div>` +
+              (bestRel && bestRel.revenue != null
+                ? `<div class="hrow"><span>최고 매출</span><span class="num">${bestRel.title} · ₩${fmt(bestRel.revenue)}</span></div>`
+                : '');
+            return summary + toggle + shown.map((h) => {
               const si = seriesInfo(h);
               return `<div class="hrow rel" data-rel="${state.history.indexOf(h)}">
               <span>${h.title}${si ? ` <i style="color:#c9b6ff;font-style:normal;font-size:10.5px">시리즈${si.n}</i>` : ''}</span><span class="num" style="color:${gradeColor(h.score)}">${val(h)}</span></div>`;
