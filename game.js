@@ -1326,20 +1326,30 @@ function renderTab() {
       secHead('rel', '발매 기록', state.history.length + '편') +
       (openSec.rel ? (state.history.length
         ? (() => {
-            const byScore = state.histSort === 'score';
-            const list = state.history.slice().sort((a, b) => (byScore ? b.score - a.score || b.week - a.week : b.week - a.week));
+            const mode = state.histSort === 'score' ? 'score' : state.histSort === 'sales' ? 'sales' : 'new';
+            const list = state.history.slice().sort((a, b) => (mode === 'score'
+              ? b.score - a.score || b.week - a.week
+              : mode === 'sales' ? (b.revenue || 0) - (a.revenue || 0) || b.week - a.week
+                : b.week - a.week));
             const shown = list.slice(0, 6);
             const older = list.slice(6);
             const avg = older.length ? (older.reduce((a, h) => a + h.score, 0) / older.length) : 0;
+            const modeName = mode === 'score' ? '평점 높은 순' : mode === 'sales' ? '매출 높은 순' : '최신 순';
+            const nextName = mode === 'new' ? '평점순' : mode === 'score' ? '매출순' : '최신순';
             const toggle = state.history.length > 1
               ? `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center;border:0">
-                  <span class="nm"><i>${byScore ? '평점 높은 순' : '최신 순'} · 작품을 누르면 상세</i></span>
-                  <button class="btn" data-hsort="1" style="flex:0 0 84px;height:28px;font-size:11px">${byScore ? '최신순' : '평점순'}</button>
+                  <span class="nm"><i>${modeName} · 작품을 누르면 상세</i></span>
+                  <button class="btn" data-hsort="1" style="flex:0 0 84px;height:28px;font-size:11px">${nextName}</button>
                 </div>`
               : '';
+            const val = (h) => mode === 'sales'
+              ? `${h.score}/10 · ${h.revenue != null ? '₩' + fmt(h.revenue) : '매출 기록 없음'}`
+              : `${h.score}/10 · ${fmt(h.sales)}개`;
+            const tail = mode === 'sales'
+              ? `<div class="hrow"><span>총 매출</span><span class="num">₩${fmt(list.reduce((a, h) => a + (h.revenue || 0), 0))}</span></div>`
+              : (older.length ? `<div class="hrow"><span>나머지 ${older.length}편 평균</span><span class="num">${avg.toFixed(1)}/10</span></div>` : '');
             return toggle + shown.map((h) => `<div class="hrow rel" data-rel="${state.history.indexOf(h)}">
-              <span>${h.title}</span><span class="num" style="color:${gradeColor(h.score)}">${h.score}/10 · ${fmt(h.sales)}개</span></div>`).join('') +
-              (older.length ? `<div class="hrow"><span>나머지 ${older.length}편 평균</span><span class="num">${avg.toFixed(1)}/10</span></div>` : '');
+              <span>${h.title}</span><span class="num" style="color:${gradeColor(h.score)}">${val(h)}</span></div>`).join('') + tail;
           })()
         : '<div class="hrow"><span>아직 발매한 작품이 없습니다</span></div>') : '') +
       (() => {
@@ -1418,7 +1428,8 @@ function bindRows() {
     el.addEventListener('click', () => openRelease(+el.dataset.rel));
   });
   document.querySelectorAll('#tabBody [data-hsort]').forEach((el) => el.addEventListener('click', () => {
-    state.histSort = state.histSort === 'score' ? 'new' : 'score';
+    const order = ['new', 'score', 'sales'];
+    state.histSort = order[(order.indexOf(state.histSort || 'new') + 1) % order.length];
     save(); render();
   }));
   document.querySelectorAll('#tabBody [data-sec]').forEach((el) => {
