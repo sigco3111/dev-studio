@@ -91,7 +91,11 @@ function chartHot() {
   return !!(top && top.me);
 }
 const HYPE_BASE = 300000;
-function hypeCost() { return chartHot() ? Math.round(HYPE_BASE * 0.8) : HYPE_BASE; }
+function hypeCost() {
+  // 마케팅 연구 1Lv당 홍보비 2% 할인(최대 20%), 주간 1위면 추가 20% 할인
+  const base = Math.round(HYPE_BASE * (1 - Math.min(0.2, resLevel('mkt') * 0.02)));
+  return chartHot() ? Math.round(base * 0.8) : base;
+}
 
 
 const TRAITS = {
