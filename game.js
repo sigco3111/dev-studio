@@ -18,6 +18,12 @@ function trendFit(title, genre, tags) {
   return (tags || (GENRES.find((g) => g.name === genre) || {}).tags || []).includes(t);
 }
 const TRENDS = ['힐링', '고양이', '레트로', '협동', '미스터리'];
+const MARKET_NEWS = [
+  { kind: 'boom', label: '경쟁작 대박', desc: '대형 신작이 시장을 키웠다 · 이번 작품 판매 +12%', weeks: 3 },
+  { kind: 'fee', label: '플랫폼 수수료 인상', desc: '플랫폼 수수료가 올랐다 · 주간 비용 +12%', weeks: 3 },
+  { kind: 'word', label: '커뮤니티 입소문', desc: '입소문이 돌고 있다 · 주간 팬 유입 +60%', weeks: 3 },
+];
+const newsActive = (kind) => !!(state.news && state.news.kind === kind && state.news.weeks > 0);
 const ROLES = [
   { role: '프로그래머', w: { fun: .45, gfx: .3, orig: .25 } },
   { role: '디자이너', w: { gfx: .6, orig: .4 } },
@@ -282,7 +288,7 @@ function tick() {
   } else if (state.money >= 0) {
     state.warnedNeg = false;
   }
-  state.fans += Math.round((Math.floor(Math.sqrt(state.fans) * 0.8) + 4) * (1 + resLevel('mkt') * 0.12));
+  state.fans += Math.round((Math.floor(Math.sqrt(state.fans) * 0.8) + 4) * (1 + resLevel('mkt') * 0.12) * (newsActive('word') ? 1.6 : 1));
   for (const r of RIVALS) {
     const cur = state.rivalFame[r.name] || r.fame;
     let gain = 6 + rnd(14);
@@ -303,6 +309,16 @@ function tick() {
     const yearReleases = state.history.filter((h) => h.week > from && h.week <= state.week);
     const bestYear = yearReleases.length ? Math.max(...yearReleases.map((h) => h.score)) : 0;
     addFeed(`${yr}년차 결산 — 발매 ${yearReleases.length}편 · 최고 ${bestYear}/10 · 자금 ₩${fmt(Math.max(0, state.money))} · 팬 ${fmt(state.fans)}명`, 'growth');
+  }
+
+  if (!state.news && state.week > 4 && Math.random() < 0.06) {
+    const n = MARKET_NEWS[rnd(MARKET_NEWS.length)];
+    state.news = { kind: n.kind, label: n.label, desc: n.desc, weeks: n.weeks };
+    addFeed(`시장 뉴스 — ${n.label} (${n.weeks}주)`, 'rival');
+  }
+  if (state.news) {
+    state.news.weeks -= 1;
+    if (state.news.weeks <= 0) { addFeed(`시장 뉴스 종료 — ${state.news.label}`, 'build'); state.news = null; }
   }
 
   checkMilestones();
@@ -663,7 +679,7 @@ function ship() {
   const raw = (p.stats.fun * 1.15 + p.stats.orig * 1.0 + p.stats.gfx * 0.9 + p.stats.snd * 0.85) / 4;
   const score = clamp(Math.round((raw - p.bug * 3.2) / 10), 1, 10);
   const trendBonus = trendFit(p.title, p.genre, p.tags) ? 1.15 : 1;
-  const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus * (1 + resLevel('engine') * 0.10) * (1 + consoleStage() * 0.10));
+  const sales = Math.round(score * score * 420 * (1 + Math.sqrt(state.fans) / 40) * trendBonus * (1 + resLevel('engine') * 0.10) * (1 + consoleStage() * 0.10) * (newsActive('boom') ? 1.12 : 1));
   const revenue = sales * 300;
   const grade = score >= 9 ? '전설' : score >= 7 ? '대작' : score >= 5 ? '수작' : score >= 3 ? '무난' : '혹평';
   const GMETA = {
@@ -790,7 +806,8 @@ function weeklyCostBase() {
   return 300000 + salaryTotal() + fanCost();
 }
 function weeklyCost() {
-  return weeklyCostBase() + (loanActive() ? state.loan.weekly : 0);
+  const base = Math.round(weeklyCostBase() * (newsActive('fee') ? 1.12 : 1));
+  return base + (loanActive() ? state.loan.weekly : 0);
 }
 // 대출 한도는 주간 운영비의 4주치(최소 300만원)
 function loanOffer() {
@@ -967,7 +984,12 @@ function renderTab() {
   } else {
     const all = [...RIVALS.map((r) => ({ name: r.name, fame: state.rivalFame[r.name] || r.fame })), { name: '데브 스튜디오', fame: state.fame, me: true }]
       .sort((a, b) => b.fame - a.fame);
+    const newsRow = state.news && state.news.weeks > 0
+      ? `<div class="hrow" style="border:0"><span style="color:#ffc36a;font-weight:900">${state.news.label}</span><span class="num" style="color:#ffc36a">${state.news.weeks}주 남음</span></div>
+         <div class="hrow" style="border:0;padding-top:0"><span style="color:#c2a891;font-size:11px">${state.news.desc}</span></div>`
+      : `<div class="hrow" style="border:0"><span style="color:#8d7a68">시장 뉴스 없음</span><span class="num" style="color:#8d7a68">조용한 시장</span></div>`;
     body.innerHTML = secHead('rank', '라이벌 랭킹 · 명성', '트렌드 · ' + state.trend) +
+      newsRow +
       (openSec.rank ? all.map((r, i) => `<div class="rk ${r.me ? 'me' : ''}"><i>${i + 1}</i><span>${r.name}</span>
         <span class="sc num">${fmt(r.fame)}</span></div>`).join('') : '') +
       (() => {
