@@ -365,6 +365,7 @@ function tick() {
     state.rivalFame[r.name] = cur + gain;
   }
   state.week++;
+  resetMonthIfDue();
   closeMonthIfDue();
 
   if (state.week % 7 === 0) {
@@ -1039,6 +1040,13 @@ function closeMonthIfDue() {
   const fanD = state.fans - (m.fans0 || 0);
   const label = `${1 + Math.floor((state.week - 1) / 48)}년차 ${1 + Math.floor(((state.week - 1) % 48) / 4)}월 결산`;
   addFeed(`${label} — 수입 ₩${fmt(m.income)} · 지출 ₩${fmt(m.cost)} · 순이익 ${net >= 0 ? '+' : '-'}₩${fmt(Math.abs(net))} · 팬 ${fanD >= 0 ? '+' : ''}${fmt(fanD)}명`, 'build');
+  m.pendingReset = true;
+}
+function resetMonthIfDue() {
+  const m = state.monthly;
+  if (!m || !m.pendingReset) return;
+  if (state.week % 4 === 0) return;
+  m.pendingReset = false;
   m.income = 0;
   m.cost = 0;
   m.fans0 = state.fans;
@@ -1188,10 +1196,12 @@ function renderTab() {
     const mo = state.monthly || { income: 0, cost: 0, fans0: state.fans };
     const moNet = mo.income - mo.cost;
     const moWeek = ((state.week - 1) % 4) + 1;
+    const moFan = state.fans - (mo.fans0 || 0);
     const moBlock =
-      `<div class="hrow"><span>이번 달 손익 <i style="color:#8d7a68;font-style:normal">${moWeek}/4주</i></span>
-        <span class="num" style="color:${moNet >= 0 ? '#a9f0bb' : '#ff9a8a'}">${moNet >= 0 ? '+' : '-'}₩${fmt(Math.abs(moNet))}</span></div>
-      <div class="hrow" style="border:0;padding-top:0"><span style="color:#9a8574;font-size:11px">수입 ₩${fmt(mo.income)} · 지출 ₩${fmt(mo.cost)} · 팬 ${state.fans - (mo.fans0 || 0) >= 0 ? '+' : ''}${fmt(state.fans - (mo.fans0 || 0))}명</span></div>`;
+      `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
+        <span class="nm"><b>이번 달 손익</b><i>${moWeek}/4주 · 수입 ₩${fmt(mo.income)} · 지출 ₩${fmt(mo.cost)} · 팬 ${moFan >= 0 ? '+' : ''}${fmt(moFan)}명</i></span>
+        <span class="num" style="color:${moNet >= 0 ? '#a9f0bb' : '#ff9a8a'}">${moNet >= 0 ? '+' : '-'}₩${fmt(Math.abs(moNet))}</span>
+      </div>`;
     const rivalPairs = activePairs('rival');
     const moraleBlock =
       `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
