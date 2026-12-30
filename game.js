@@ -148,6 +148,9 @@ const MILESTONES = [
     return false;
   } },
   { key: 'bonds3', label: '단짝 3쌍', test: () => Object.values(state.bonds || {}).filter((v) => v >= 60).length >= 3 },
+  { key: 'revenue1e8', label: '누적 매출 1억', test: () => state.history.reduce((a, h) => a + (h.revenue || 0), 0) >= 100000000 },
+  { key: 'goals10', label: '직원 목표 누적 10회', test: () => (state.staff || []).reduce((a, s) => a + (s.goalHits || 0), 0) >= 10 },
+  { key: 'score8x3', label: '8점 이상 3편', test: () => state.history.filter((h) => h.score >= 8).length >= 3 },
 ];
 function yearOf(week) { return Math.floor((week - 1) / 48); }
 function ensureYearGoal() {
