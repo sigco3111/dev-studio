@@ -77,6 +77,11 @@ function weeklyChart() {
   rows.sort((a, b) => b.sales - a.sales || a.title.localeCompare(b.title));
   return rows;
 }
+function myChartRank() {
+  const rows = weeklyChart();
+  const i = rows.findIndex((r) => r.me);
+  return i < 0 ? null : i + 1;
+}
 
 const TRAITS = {
   '야행성': { work: 1.06, drain: 1.1, mood: 0, line: ['새벽까지 코드를 붙잡고 있었다', '낮잠을 30분 잤다'] },
@@ -318,6 +323,8 @@ function load() {
     if (!('loan' in state)) state.loan = null;
     if (!state.bonds || typeof state.bonds !== 'object') state.bonds = {};
     if (!state.rivals || typeof state.rivals !== 'object') state.rivals = {};
+    if (!('chartRank' in state)) state.chartRank = null;
+    if (!('chartPrev' in state)) state.chartPrev = null;
     if (!state.rivalFame || typeof state.rivalFame !== 'object') {
       state.rivalFame = {};
       for (const r of RIVALS) state.rivalFame[r.name] = r.fame;
@@ -423,6 +430,9 @@ function tick() {
     state.rivalFame[r.name] = cur + gain;
   }
   state.week++;
+  const prevChart = state.chartRank || null;
+  state.chartPrev = prevChart ? prevChart.rank : null;
+  state.chartRank = { week: state.week, rank: myChartRank() };
   if (state.lastRelease && state.week === state.lastRelease.week + 1) {
     addFeed(`「${state.lastRelease.title}」 첫 주 ${fmt(state.lastRelease.firstWeek)}개 판매 — 발매 첫 주에 전체 판매의 35%가 나갔다`, 'growth');
   }
@@ -1437,10 +1447,16 @@ function renderTab() {
         const mine = myIdx >= 5 ? rows[myIdx] : null;
         const line = (r, i) => `<div class="rk ${r.me ? 'me' : ''}"><i>${i + 1}</i><span>${r.title}<i style="font-style:normal;color:#8d7a68;font-size:10.5px"> · ${r.who}</i></span><span class="sc num">${fmt(r.sales)}개</span></div>`;
         const mineRow = mine ? line(mine, myIdx) : '';
+        const myRank = myIdx + 1;
+        const prevRank = typeof state.chartPrev === 'number' ? state.chartPrev : null;
+        const diff = prevRank ? prevRank - myRank : 0;
+        const arrow = diff > 0 ? `<span style="color:#a9f0bb">▲${diff}</span>`
+          : diff < 0 ? `<span style="color:#ff9a8a">▼${-diff}</span>` : '<span style="color:#8d7a68">-</span>';
         const note = myIdx === 0
           ? `<div class="hrow"><span>내 순위</span><span class="num" style="color:#a9f0bb">1위 · 이번 주 1등</span></div>`
-          : `<div class="hrow"><span>내 순위</span><span class="num">${myIdx + 1}위 · 1위와 ${fmt(rows[0].sales - rows[myIdx].sales)}개 차</span></div>`;
-        return shown.map(line).join('') + mineRow + note;
+          : `<div class="hrow"><span>내 순위</span><span class="num">${myRank}위 · 1위와 ${fmt(rows[0].sales - rows[myRank - 1].sales)}개 차</span></div>`;
+        const deltaRow = `<div class="hrow"><span>지난주 대비</span><span class="num">${prevRank ? `${prevRank}위 → ${myRank}위 ` : ''}${arrow}</span></div>`;
+        return shown.map(line).join('') + mineRow + note + deltaRow;
       })() : '') +
       secHead('rel', '발매 기록', state.history.length + '편') +
       (openSec.rel ? (state.history.length
