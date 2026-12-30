@@ -158,6 +158,7 @@ const AMBIENT_LINES = [
 const bondKey = (a, b) => [a, b].sort().join('|');
 let state = null;
 let autoTimer = null;
+let autoWait = 0;
 let pendingEvent = null;
 let tabIndex = 0;
 const openSec = { fac: true, res: false, con: false, feed: true, rank: true, rel: false, hist: true };
@@ -627,6 +628,16 @@ function openEvent() {
   $('eventWrap').classList.add('on');
   setTimeout(() => { try { $('toast').arrive(`${s.name}가 손을 들었습니다`); } catch (e) {} }, 60);
   injectAll();
+}
+
+function autoResolvePending() {
+  if (!pendingEvent || !state.auto) return;
+  const e = pendingEvent;
+  if (e.kind === 'year') return resolveEvent(false);
+  if (e.kind === 'idea') return resolveEvent(state.money > 500000);
+  if (e.kind === 'scout') return resolveEvent(state.money > e.offer * 2);
+  if (e.kind === 'recruit') return resolveEvent(state.money > e.fee * 2);
+  return resolveEvent(false);
 }
 
 function resolveEvent(accept) {
@@ -1138,7 +1149,10 @@ function renderTab() {
           <input type="file" accept="application/json,.json" id="importFile" style="display:none">
         </label>
       </div>`;
-    body.innerHTML = loanBlock + moraleBlock + saveBlock + secHead('fac', '시설 투자', '보유 ₩' + fmt(state.money)) +
+    const autoNote = state.auto
+      ? `<div class="hrow" style="border:0"><span style="color:#9fe0ff;font-size:11px">자동 진행 중 — 이벤트는 5초 뒤 자동 처리됩니다</span></div>`
+      : '';
+    body.innerHTML = autoNote + loanBlock + moraleBlock + saveBlock + secHead('fac', '시설 투자', '보유 ₩' + fmt(state.money)) +
       (openSec.fac ? FACILITIES.map((fc) => {
         const lv = facLevel(fc.key);
         const cost = facCost(fc);
@@ -1467,7 +1481,11 @@ function boot() {
   const setAuto = (on) => {
     state.auto = !!on; save();
     if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
-    if (state.auto) autoTimer = setInterval(() => { if (!pendingEvent) tick(); }, 2400);
+    if (state.auto) autoTimer = setInterval(() => {
+      if (!pendingEvent) { autoWait = 0; tick(); return; }
+      autoWait += 1;
+      if (autoWait >= 2) { autoWait = 0; autoResolvePending(); }
+    }, 2400);
     const m = $('mAuto');
     if (m) { m.classList.toggle('on', state.auto); m.setAttribute('aria-pressed', state.auto ? 'true' : 'false'); m.textContent = state.auto ? '자동 중' : '자동'; }
   };
@@ -1524,4 +1542,5 @@ window.GAME = {
   buy: (k) => buyFacility(k),
   hire,
   accept: () => resolveEvent(true),
+  autoResolve: () => autoResolvePending(),
 };
