@@ -1129,7 +1129,7 @@ function renderTab() {
             style="flex:0 0 96px;height:30px;font-size:11px">${fmt(nx.cost)}원</button>
         </div>`;
       })() : '') +
-      secHead('feed', '사무실 관찰', state.week + '주차') +
+      secHead('feed', '사무실 관찰', `지금 ${state.week}주차`) +
       (openSec.feed ? (f.length ? f.slice(0, 14).map((x) => {
         const c = FEED_HUE[x.kind] || '#e8d5bd';
         return `<div class="hrow" style="gap:8px">
