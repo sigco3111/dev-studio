@@ -24,6 +24,10 @@ const MARKET_NEWS = [
   { kind: 'word', label: '커뮤니티 입소문', desc: '입소문이 돌고 있다 · 주간 팬 유입 +60%', weeks: 3 },
 ];
 const newsActive = (kind) => !!(state.news && state.news.kind === kind && state.news.weeks > 0);
+const pickNextTrend = (cur) => {
+  const pool = TRENDS.filter((t) => t !== cur);
+  return pool[rnd(pool.length)];
+};
 const ROLES = [
   { role: '프로그래머', w: { fun: .45, gfx: .3, orig: .25 } },
   { role: '디자이너', w: { gfx: .6, orig: .4 } },
@@ -166,6 +170,7 @@ function newGame() {
     loan: null,
     warnedNeg: false,
     trend: TRENDS[0],
+    nextTrend: TRENDS[1],
   };
   pendingEvent = null;
   save();
@@ -201,6 +206,7 @@ function load() {
     if (!Array.isArray(state.milestones)) state.milestones = [];
     if (typeof state.console !== 'number') state.console = 0;
     if (typeof state.lastSettledYear !== 'number') state.lastSettledYear = 0;
+    if (!state.nextTrend || state.nextTrend === state.trend) state.nextTrend = pickNextTrend(state.trend);
     if (typeof state.money !== 'number' || state.money < 0) state.money = Math.max(0, state.money || 0);
     if (state.project && state.project.stats) {
       for (const k of ['fun', 'orig', 'gfx', 'snd']) {
@@ -304,7 +310,11 @@ function tick() {
   }
   state.week++;
 
-  if (state.week % 7 === 0) state.trend = TRENDS[rnd(TRENDS.length)];
+  if (state.week % 7 === 0) {
+    state.trend = state.nextTrend || TRENDS[rnd(TRENDS.length)];
+    state.nextTrend = pickNextTrend(state.trend);
+    addFeed(`시장 트렌드가 「${state.trend}」로 바뀌었다`, 'rival');
+  }
 
   if (state.week % 48 === 0) {
     const yr = state.week / 48;
@@ -807,7 +817,7 @@ function showCandidates() {
   $('reviewLines').innerHTML =
     (lastP ? `지난 작품 <b>${lastP.title}</b> ${lastP.score}/10 · ${fmt(lastP.sales)}개 판매<br>` : '') +
     (state.history.length > 1 ? `최고 평점 <b>${bestP}/10</b> · 발매 <b>${state.history.length}편</b><br>` : '') +
-    '장르가 이번 트렌드와 맞으면 판매가 15% 늘어납니다.<br>기본 수치는 명성이 높을수록 커집니다.';
+    `장르가 이번 트렌드와 맞으면 판매가 15% 늘어납니다.<br>다음 유행은 <b>${state.nextTrend || '-'}</b> · ${7 - (state.week % 7)}주 후입니다.<br>기본 수치는 명성이 높을수록 커집니다.`;
   $('btnNext').style.display = 'none';
   $('modal').classList.add('on');
   document.querySelectorAll('#reviewRows [data-plan]').forEach((b) =>
@@ -1048,6 +1058,7 @@ function renderTab() {
           `<div class="hrow"><span>1위와 격차</span><span class="num" style="color:#ff9a8a">-${fmt(topGap)}</span></div>`;
       })() +
       `<div class="hrow"><span>주가</span><span class="num">${(1 + state.fame / 500).toFixed(1)}배</span></div>` +
+      `<div class="hrow"><span>다음 유행 조짐</span><span class="num" style="color:#9fe0ff">${state.nextTrend || '-'} · ${7 - (state.week % 7)}주 후</span></div>` +
       `<div class="hrow"><span>기술 연구</span><span class="num">엔진 ${resLevel('engine')} · 마케팅 ${resLevel('mkt')} · QA ${resLevel('qa')}</span></div>` +
       secHead('rel', '발매 기록', state.history.length + '편') +
       (openSec.rel ? (state.history.length
