@@ -393,6 +393,11 @@ function tick() {
       s.lvl += 1;
       s.mood = clamp(s.mood + 8, 0, 100);
       addFeed(`${s.name}${iGa(s.name)} Lv.${s.lvl} 달성 — 성장했다`, 'growth');
+      if (s.lvl % 5 === 0) {
+        const fanGain = 120 + s.lvl * 12;
+        state.fans += fanGain;
+        addFeed(`${s.name} Lv.${s.lvl} 기념 — 개인 팬 ${fmt(fanGain)}명이 스튜디오를 팔로우했다`, 'growth');
+      }
     }
   }
 
