@@ -633,12 +633,19 @@ function openEvent() {
 function autoResolvePending() {
   if (!pendingEvent || !state.auto) return;
   const e = pendingEvent;
+  const rule = state.autoRule || 'balance';
   if (e.kind === 'year') return resolveEvent(false);
+  const cost = e.kind === 'idea' ? 200000 : e.kind === 'scout' ? e.offer : e.kind === 'recruit' ? e.fee : 0;
+  const affordable = state.money > cost;
+  if (rule === 'accept') return resolveEvent(affordable);
+  if (rule === 'decline') return resolveEvent(false);
   if (e.kind === 'idea') return resolveEvent(state.money > 500000);
   if (e.kind === 'scout') return resolveEvent(state.money > e.offer * 2);
   if (e.kind === 'recruit') return resolveEvent(state.money > e.fee * 2);
   return resolveEvent(false);
 }
+
+const AUTO_RULES = { balance: '균형 판단', accept: '수락 우선', decline: '거절 우선' };
 
 function resolveEvent(accept) {
   if (!pendingEvent) return;
@@ -1149,8 +1156,13 @@ function renderTab() {
           <input type="file" accept="application/json,.json" id="importFile" style="display:none">
         </label>
       </div>`;
+    const rule = state.autoRule || 'balance';
     const autoNote = state.auto
-      ? `<div class="hrow" style="border:0"><span style="color:#9fe0ff;font-size:11px">자동 진행 중 — 이벤트는 5초 뒤 자동 처리됩니다</span></div>`
+      ? `<div class="hrow" style="border:0"><span style="color:#9fe0ff;font-size:11px">자동 진행 중 — 이벤트는 5초 뒤 자동 처리됩니다</span></div>
+         <div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center;border:0">
+           <span class="nm"><b>자동 처리 규칙</b><i>${AUTO_RULES[rule]}</i></span>
+           <button class="btn" data-autorule="1" style="flex:0 0 96px;height:28px;font-size:11px">규칙 바꾸기</button>
+         </div>`
       : '';
     body.innerHTML = autoNote + loanBlock + moraleBlock + saveBlock + secHead('fac', '시설 투자', '보유 ₩' + fmt(state.money)) +
       (openSec.fac ? FACILITIES.map((fc) => {
@@ -1269,6 +1281,13 @@ function bindRows() {
   document.querySelectorAll('#tabBody [data-fac]').forEach((el) => {
     el.addEventListener('click', () => buyFacility(el.dataset.fac));
   });
+  document.querySelectorAll('#tabBody [data-autorule]').forEach((el) => el.addEventListener('click', () => {
+    const order = ['balance', 'accept', 'decline'];
+    const cur = state.autoRule || 'balance';
+    state.autoRule = order[(order.indexOf(cur) + 1) % order.length];
+    addFeed(`자동 처리 규칙을 「${AUTO_RULES[state.autoRule]}」로 바꿨다`, 'build');
+    save(); render();
+  }));
   document.querySelectorAll('#tabBody [data-export]').forEach((el) => el.addEventListener('click', () => exportSave()));
   const imp = document.getElementById('importFile');
   if (imp) imp.addEventListener('change', (ev) => importSaveFile(ev.target.files && ev.target.files[0]));
