@@ -83,6 +83,7 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
 
 /* 우: 탭/목록 */
 #rightTabs{position:absolute;left:1108px;top:44px;width:300px}
+#tabs{zoom:.81} /* aura-tabs 기본 탭 폭(96px×3)이 300px 열보다 넓어 시장 탭이 잘리던 문제 */
 #tabBody{position:absolute;left:1108px;top:300px;width:308px;height:330px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,190,120,.35) transparent;padding-right:2px}
 #tabBody::-webkit-scrollbar{width:6px}
 #tabBody::-webkit-scrollbar-thumb{background:rgba(255,190,120,.32);border-radius:3px}
@@ -365,6 +366,6 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
   </div>
 </div>
 <script type="module" src="./aura-ui/aura-clash.js"></script>
-<script type="module" src="./game.js?v=20261234D"></script>
+<script type="module" src="./game.js?v=20261234E"></script>
 </body>
 </html>
