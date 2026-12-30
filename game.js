@@ -91,6 +91,12 @@ const MILESTONES = [
   { key: 'master', label: '전설 등급 작품', test: () => state.history.some((h) => h.score >= 9) },
   { key: 'resMax', label: '연구 한 분야 최대', test: () => RESEARCH.some((r) => resLevel(r.key) >= r.max) },
   { key: 'console', label: '자체 콘솔 출시', test: () => consoleStage() >= CONSOLE_STAGES.length },
+  { key: 'series3', label: '같은 장르 3편 발매', test: () => {
+    const m = {};
+    for (const h of state.history) { if (!h.genre) continue; m[h.genre] = (m[h.genre] || 0) + 1; if (m[h.genre] >= 3) return true; }
+    return false;
+  } },
+  { key: 'bonds3', label: '단짝 3쌍', test: () => Object.values(state.bonds || {}).filter((v) => v >= 60).length >= 3 },
 ];
 function checkMilestones() {
   if (!state.milestones) state.milestones = [];
