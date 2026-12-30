@@ -64,14 +64,17 @@ function weeklyChart() {
     const base = chartHash(wk * 37 + ri * 11) % meta.titles.length;
     for (let k = 0; k < 2; k++) {
       const h = chartHash(wk * 977 + ri * 131 + k);
-      const sales = Math.round((7000 + (h % 11000)) * (fame / 6000));
+      const rScore = 6 + (h % 4); // 라이벌 신작도 6~9점급 완성도로 계산
+      const rFans = fame * 2; // 라이벌 팬 규모는 명성의 두 배 수준으로 본다
+      const wave = 0.8 + ((h >>> 8) % 60) / 100; // 0.80~1.39 주차별 흥행 편차
+      const sales = Math.round(rScore * rScore * 420 * (1 + Math.sqrt(rFans) / 40) * 0.35 * wave);
       rows.push({ title: meta.titles[(base + k) % meta.titles.length], who: meta.short, sales, me: false });
     }
   });
   const last = state.history.length ? state.history[state.history.length - 1] : null;
   if (last) {
     const weeks = Math.max(0, wk - last.week);
-    const sales = Math.max(0, Math.round(last.sales * 0.35 * Math.pow(0.8, weeks) * (1 + (state.fame || 0) / 1000)));
+    const sales = Math.max(0, Math.round(last.sales * 0.35 * Math.pow(0.8, weeks)));
     rows.push({ title: last.title, who: '데브 스튜디오', sales, me: true });
   }
   rows.sort((a, b) => b.sales - a.sales || a.title.localeCompare(b.title));
