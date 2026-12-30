@@ -1035,7 +1035,14 @@ function ship() {
   const chartRows = weeklyChart();
   const chartIdx = chartRows.findIndex((r) => r.me);
   if (chartIdx >= 0) {
-    addFeed(`「${p.title}」 주간 차트 ${chartIdx + 1}위로 데뷔 — 이번 주 <span style="white-space:nowrap">${fmt(chartRows[chartIdx].sales)}개</span>`, 'growth');
+    const rank = chartIdx + 1;
+    addFeed(`「${p.title}」 주간 차트 ${rank}위로 데뷔 — 이번 주 <span style="white-space:nowrap">${fmt(chartRows[chartIdx].sales)}개</span>`, 'growth');
+    const chartBonus = rank === 1 ? { fame: 150, pct: 5 } : rank <= 3 ? { fame: 80, pct: 2 } : rank <= 5 ? { fame: 40, pct: 0 } : null;
+    if (chartBonus) {
+      state.fame += chartBonus.fame;
+      if (chartBonus.pct) state.fans += Math.round(state.fans * chartBonus.pct / 100);
+      addFeed(`차트 ${rank}위 보너스 — 명성 +${fmt(chartBonus.fame)}${chartBonus.pct ? `, 팬 +${chartBonus.pct}%` : ''}`, 'growth');
+    }
   }
   for (const s of state.staff) {
     s.works = (s.works || 0) + 1;
