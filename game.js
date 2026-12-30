@@ -146,6 +146,9 @@ const hasJong = (w) => {
 const waGwa = (w) => (hasJong(w) ? '과' : '와');
 const iGa = (w) => (hasJong(w) ? '이' : '가');
 const eulReul = (w) => (hasJong(w) ? '을' : '를');
+const nb = (t) => `<span style="white-space:nowrap">${t}</span>`;
+const signedWon = (n) => nb(`${n >= 0 ? '+' : '-'}₩${fmt(Math.abs(n))}`);
+const signedNum = (n) => nb(`${n >= 0 ? '+' : ''}${fmt(n)}`);
 const ADAPT_WEEKS = 4;
 function adaptingLeft(s) {
   if (s.joined == null) return 0;
@@ -1101,7 +1104,7 @@ function closeMonthIfDue() {
   const net = m.income - m.cost;
   const fanD = state.fans - (m.fans0 || 0);
   const label = `${1 + Math.floor((state.week - 1) / 48)}년차 ${1 + Math.floor(((state.week - 1) % 48) / 4)}월 결산`;
-  addFeed(`${label} — 수입 ₩${fmt(m.income)} · 지출 ₩${fmt(m.cost)} · 순이익 ${net >= 0 ? '+' : '-'}₩${fmt(Math.abs(net))} · 팬 ${fanD >= 0 ? '+' : ''}${fmt(fanD)}명`, 'build');
+  addFeed(`${label} — 수입 ₩${fmt(m.income)} · 지출 ₩${fmt(m.cost)} · 순이익 ${signedWon(net)} · 팬 ${signedNum(fanD)}명`, 'build');
   m.pendingReset = true;
 }
 function resetMonthIfDue() {
@@ -1262,7 +1265,7 @@ function renderTab() {
     const moBlock =
       `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
         <span class="nm"><b>이번 달 손익</b><i>${moWeek}/4주 · 수입 ₩${fmt(mo.income)} · 지출 ₩${fmt(mo.cost)} · 팬 ${moFan >= 0 ? '+' : ''}${fmt(moFan)}명</i></span>
-        <span class="num" style="color:${moNet >= 0 ? '#a9f0bb' : '#ff9a8a'}">${moNet >= 0 ? '+' : '-'}₩${fmt(Math.abs(moNet))}</span>
+        <span class="num" style="white-space:nowrap;color:${moNet >= 0 ? '#a9f0bb' : '#ff9a8a'}">${moNet >= 0 ? '+' : '-'}₩${fmt(Math.abs(moNet))}</span>
       </div>`;
     const rivalPairs = activePairs('rival');
     const moraleBlock =
