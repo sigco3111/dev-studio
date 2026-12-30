@@ -105,7 +105,7 @@ function ensureYearGoal() {
   const prevReleases = state.history.filter((h) => h.week > state.week - 48 && h.week <= state.week).length;
   const target = Math.max(2, prevReleases + 1);
   state.yearGoal = { year: yr, target, done: false, bonus: 5000000 + target * 200000 };
-  if (yr > 0) addFeed(`${yr}년차 목표 — 한 해 발매 ${target}편`, 'growth');
+  addFeed(`${yr + 1}년차 목표 — 한 해 발매 ${target}편`, 'growth');
 }
 function checkYearGoal() {
   if (!state.yearGoal || state.yearGoal.done) return;
@@ -115,7 +115,7 @@ function checkYearGoal() {
     g.done = true;
     state.money += g.bonus;
     state.fame += 300;
-    addFeed(`${yearOf(state.week)}년차 목표 달성 — 발매 ${made}편, 보너스 ₩${fmt(g.bonus)} · 명성 +300`, 'growth');
+    addFeed(`${yearOf(state.week) + 1}년차 목표 달성 — 발매 ${made}편, 보너스 ₩${fmt(g.bonus)} · 명성 +300`, 'growth');
   }
 }
 
@@ -1193,7 +1193,7 @@ function renderTab() {
     const made = state.history.filter((h) => h.week > state.week - 48 && h.week <= state.week).length;
     const goalRow = yg
       ? `<div class="prow" style="grid-template-columns:1fr auto;gap:6px;align-items:center">
-          <span class="nm"><b>${yg.year}년차 목표</b><i>한 해 발매 ${yg.target}편 · 보너스 ₩${fmt(yg.bonus)} + 명성 300</i></span>
+          <span class="nm"><b>${yg.year + 1}년차 목표</b><i>한 해 발매 ${yg.target}편 · 보너스 ₩${fmt(yg.bonus)} + 명성 300</i></span>
           <span class="chip ${yg.done ? 'gold' : ''}" style="flex:0 0 96px;justify-content:center">${yg.done ? '달성' : made + '/' + yg.target}</span>
         </div>`
       : '';
