@@ -127,6 +127,7 @@ const MILESTONES = [
   { key: 'fame1k', label: '명성 ★1,000', test: () => state.fame >= 1000 },
   { key: 'fame10k', label: '명성 ★10,000', test: () => state.fame >= 10000 },
   { key: 'rank1', label: '랭킹 1위 등극', test: () => RIVALS.every((r) => state.fame > (state.rivalFame[r.name] || r.fame)) },
+  { key: 'chart1', label: '주간 차트 1위', test: () => myChartRank() === 1 },
   { key: 'staff8', label: '직원 8명', test: () => state.staff.length >= 8 },
   { key: 'master', label: '전설 등급 작품', test: () => state.history.some((h) => h.score >= 9) },
   { key: 'resMax', label: '연구 한 분야 최대', test: () => RESEARCH.some((r) => resLevel(r.key) >= r.max) },
@@ -1028,6 +1029,11 @@ function ship() {
   p.shipped = true;
   state.history.push({ title: p.title, genre: p.genre, score, grade, sales, week: state.week,
     revenue, fans: Math.round(score * 320 * (1 + Math.sqrt(fansBefore) / 50)), fansBefore, staffN: state.staff.length });
+  const chartRows = weeklyChart();
+  const chartIdx = chartRows.findIndex((r) => r.me);
+  if (chartIdx >= 0) {
+    addFeed(`「${p.title}」 주간 차트 ${chartIdx + 1}위로 데뷔 — 이번 주 ${fmt(chartRows[chartIdx].sales)}개`, 'growth');
+  }
   for (const s of state.staff) {
     s.works = (s.works || 0) + 1;
     s.best = Math.max(s.best || 0, score);
