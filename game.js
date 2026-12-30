@@ -85,6 +85,13 @@ function myChartRank() {
   const i = rows.findIndex((r) => r.me);
   return i < 0 ? null : i + 1;
 }
+function chartHot() {
+  const top = weeklyChart()[0];
+  return !!(top && top.me);
+}
+const HYPE_BASE = 300000;
+function hypeCost() { return chartHot() ? Math.round(HYPE_BASE * 0.8) : HYPE_BASE; }
+
 
 const TRAITS = {
   '야행성': { work: 1.06, drain: 1.1, mood: 0, line: ['새벽까지 코드를 붙잡고 있었다', '낮잠을 30분 잤다'] },
@@ -866,10 +873,11 @@ function resolveEvent(accept) {
 
 function hype() {
   if ((state.hype || 0) >= 3) return;
-  if (state.money < 300000) return;
-  state.money -= 300000;
+  const cost = hypeCost();
+  if (state.money < cost) return;
+  state.money -= cost;
   state.hype = (state.hype || 0) + 1;
-  addFeed(`홍보를 돌렸다 — 이번 작품 판매 +${state.hype * 8}% (${state.hype}/3)`, 'build');
+  addFeed(`홍보를 돌렸다 — 이번 작품 판매 +${state.hype * 8}% (${state.hype}/3)${cost < HYPE_BASE ? ' · 주간 1위 할인 -₩' + fmt(HYPE_BASE - cost) : ''}`, 'build');
   save(); render();
 }
 
@@ -1242,8 +1250,9 @@ function render() {
   const hb = $('btnHype');
   if (hb) {
     const h = state.hype || 0;
-    hb.textContent = h >= 3 ? '홍보 최대 (+24%)' : `홍보 (+${(h + 1) * 8}%) -₩300k`;
-    hb.disabled = h >= 3 || state.money < 300000;
+    const hCost = hypeCost();
+    hb.textContent = h >= 3 ? '홍보 최대 (+24%)' : `홍보 (+${(h + 1) * 8}%) -₩${hCost / 1000}k`;
+    hb.disabled = h >= 3 || state.money < hCost;
   }
   const hchip = $('projHype');
   if (hchip) {
@@ -1454,6 +1463,7 @@ function renderTab() {
       : `<div class="hrow" style="border:0"><span style="color:#8d7a68">시장 뉴스 없음</span><span class="num" style="color:#8d7a68">조용한 시장</span></div>`;
     body.innerHTML = secHead('rank', '라이벌 랭킹 · 명성', '트렌드 · ' + state.trend) +
       `<div class="hrow" style="border:0;padding-bottom:2px"><span style="color:#9fe0ff;font-weight:900">다음 유행 조짐</span><span class="num" style="color:#9fe0ff">${state.nextTrend || '-'} · ${7 - (state.week % 7)}주 후</span></div>` +
+      (chartHot() ? `<div class="hrow"><span style="color:#ffd28a;font-weight:900">내 작품 흥행</span><span class="num" style="color:#ffd28a">이번 주 1위 · 홍보비 20% 할인</span></div>` : '') +
       newsRow +
       (openSec.rank ? all.map((r, i) => `<div class="rk ${r.me ? 'me' : ''}"><i>${i + 1}</i><span>${r.name}</span>
         <span class="sc num">${fmt(r.fame)}</span></div>`).join('') : '') +
