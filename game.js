@@ -43,6 +43,41 @@ const RIVALS = [
   { name: '달팽이 스튜디오', fame: 3260 },
 ];
 
+// 주간 베스트셀러: 라이벌 신작과 내 최신작의 이번 주 판매량을 같은 잣대로 비교한다
+const CHART_POOL = {
+  '문라이트 게임스': { short: '문라이트', titles: ['달빛 연금술사', '새벽의 정원', '별의 파수꾼', '고요한 항해', '유리 정원사'] },
+  '픽셀포지': { short: '픽셀포지', titles: ['픽셀 러너', '네온 검객', '도트 농장', '8비트 기사단', '크리스탈 광산'] },
+  '네온웍스': { short: '네온웍스', titles: ['네온 드리프트', '사이버 정원', '홀로그램 호텔', '글리치 시티', '야간 순찰대'] },
+  '달팽이 스튜디오': { short: '달팽이', titles: ['느린 여행', '달팽이 우체국', '이끼 숲의 비밀', '조용한 마을', '낮잠 연구소'] },
+};
+function chartHash(n) {
+  let x = (n * 2654435761) >>> 0;
+  x ^= x >>> 15; x = (x * 2246822519) >>> 0; x ^= x >>> 13;
+  return x >>> 0;
+}
+function weeklyChart() {
+  const wk = state.week || 1;
+  const rows = [];
+  RIVALS.forEach((r, ri) => {
+    const meta = CHART_POOL[r.name] || { short: r.name, titles: ['신작'] };
+    const fame = state.rivalFame[r.name] || r.fame;
+    const base = chartHash(wk * 37 + ri * 11) % meta.titles.length;
+    for (let k = 0; k < 2; k++) {
+      const h = chartHash(wk * 977 + ri * 131 + k);
+      const sales = Math.round((7000 + (h % 11000)) * (fame / 6000));
+      rows.push({ title: meta.titles[(base + k) % meta.titles.length], who: meta.short, sales, me: false });
+    }
+  });
+  const last = state.history.length ? state.history[state.history.length - 1] : null;
+  if (last) {
+    const weeks = Math.max(0, wk - last.week);
+    const sales = Math.max(0, Math.round(last.sales * 0.35 * Math.pow(0.8, weeks) * (1 + (state.fame || 0) / 1000)));
+    rows.push({ title: last.title, who: '데브 스튜디오', sales, me: true });
+  }
+  rows.sort((a, b) => b.sales - a.sales || a.title.localeCompare(b.title));
+  return rows;
+}
+
 const TRAITS = {
   '야행성': { work: 1.06, drain: 1.1, mood: 0, line: ['새벽까지 코드를 붙잡고 있었다', '낮잠을 30분 잤다'] },
   '커피 러버': { work: 1.02, drain: 1.0, mood: 2, line: ['커피를 네 잔째 내렸다', '탕비실 원두를 갈았다'] },
@@ -196,7 +231,7 @@ let autoTimer = null;
 let autoWait = 0;
 let pendingEvent = null;
 let tabIndex = 0;
-const openSec = { fac: true, res: false, con: false, feed: true, rank: true, rel: false, hist: true };
+const openSec = { fac: true, res: false, con: false, feed: true, rank: true, chart: true, rel: false, hist: true };
 const secHead = (key, title, right) =>
   `<div class="hrow sec" data-sec="${key}" style="margin-top:6px;cursor:pointer;user-select:none">
     <span>${openSec[key] ? '▾' : '▸'} ${title}</span><span>${right || ''}</span></div>`;
@@ -1392,6 +1427,21 @@ function renderTab() {
       })() +
       `<div class="hrow"><span>주가</span><span class="num">${(1 + state.fame / 500).toFixed(1)}배</span></div>` +
       `<div class="hrow"><span>기술 연구</span><span class="num">엔진 ${resLevel('engine')} · 마케팅 ${resLevel('mkt')} · QA ${resLevel('qa')}</span></div>` +
+      secHead('chart', '주간 베스트셀러', state.week + '주차') +
+      (openSec.chart ? (() => {
+        const rows = weeklyChart();
+        if (!rows.length) return '';
+        const myIdx = rows.findIndex((r) => r.me);
+        const shown = rows.slice(0, 5);
+        if (myIdx < 0) return shown.map((r, i) => `<div class="rk"><i>${i + 1}</i><span>${r.title}<i style="font-style:normal;color:#8d7a68;font-size:10.5px"> · ${r.who}</i></span><span class="sc num">${fmt(r.sales)}개</span></div>`).join('');
+        const mine = myIdx >= 5 ? rows[myIdx] : null;
+        const line = (r, i) => `<div class="rk ${r.me ? 'me' : ''}"><i>${i + 1}</i><span>${r.title}<i style="font-style:normal;color:#8d7a68;font-size:10.5px"> · ${r.who}</i></span><span class="sc num">${fmt(r.sales)}개</span></div>`;
+        const mineRow = mine ? line(mine, myIdx) : '';
+        const note = myIdx === 0
+          ? `<div class="hrow"><span>내 순위</span><span class="num" style="color:#a9f0bb">1위 · 이번 주 1등</span></div>`
+          : `<div class="hrow"><span>내 순위</span><span class="num">${myIdx + 1}위 · 1위와 ${fmt(rows[0].sales - rows[myIdx].sales)}개 차</span></div>`;
+        return shown.map(line).join('') + mineRow + note;
+      })() : '') +
       secHead('rel', '발매 기록', state.history.length + '편') +
       (openSec.rel ? (state.history.length
         ? (() => {
