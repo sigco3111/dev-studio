@@ -113,9 +113,8 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
 #progCap{position:absolute;left:360px;top:726px;z-index:30;font-size:11px;letter-spacing:.16em;font-weight:900;color:#f3e2cc;
   background:rgba(20,14,11,.74);border:1px solid rgba(255,225,190,.14);border-radius:6px;padding:4px 9px}
 #progCap b{color:#fff;font-size:14px;letter-spacing:0;margin-left:6px}
-#meter{position:absolute;left:356px;top:600px}
+#meter{position:absolute;left:356px;top:600px;overflow:hidden;border-radius:10px}
 #auto{position:absolute;left:16px;top:452px}
-#autoCap{position:absolute;left:32px;top:562px;font-size:12px;font-weight:900;color:#ffe0b8;letter-spacing:.06em}
 #btnWeek{position:absolute;left:800px;top:640px}
 #btnShip{position:absolute;left:990px;top:640px}
 
@@ -190,7 +189,7 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
   #sidePanel{position:static;width:auto;height:auto;padding:10px 8px;order:6}
   #hint{position:static;width:auto;order:7;font-size:10.5px}
   /* 데스크톱 전용 조작부 숨김 */
-  #meter,#auto,#autoCap,#progCap,#btnWeek,#btnShip{display:none!important}
+  #meter,#auto,#progCap,#btnWeek,#btnShip{display:none!important}
   /* 하단 고정 바 */
   #mBar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));
     background:linear-gradient(180deg,rgba(12,9,7,.72),rgba(12,9,7,.97));backdrop-filter:blur(8px);border-top:1px solid rgba(255,205,150,.16);z-index:40}
@@ -288,7 +287,6 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
   <div id="progCap">개발 진행 <b id="progNum">0%</b></div>
   <aura-meter id="meter" value="0"></aura-meter>
   <aura-toggle id="auto" label="자동 진행"></aura-toggle>
-  <div id="autoCap">자동 진행</div>
   <aura-button id="btnWeek" label="다음 주"></aura-button>
   <aura-button id="btnShip" label="발매"></aura-button>
 
@@ -334,6 +332,6 @@ html,body{background:#0b0908;color:#f6efe4;font-family:"Lab Hangul UI","Noto San
   </div>
 </div>
 <script type="module" src="./aura-ui/aura-clash.js"></script>
-<script type="module" src="./game.js?v=20261231E"></script>
+<script type="module" src="./game.js?v=20261231F"></script>
 </body>
 </html>

@@ -1232,13 +1232,18 @@ function boot() {
   const fit = () => {
     const app = $('app');
     const w = window.innerWidth;
-    if (w > 900 && w < 1440) {
-      const s = w / 1440;
+    const h = window.innerHeight;
+    // 세로가 짧은 데스크톱(예: 1600x813)에서도 하단 조작부까지 한 화면에 들어오게 가로·세로 중 작은 배율로 축소
+    const s = w > 900 ? Math.min(1, w / 1440, h / 900) : 1;
+    if (s < 0.999) {
       app.style.transform = `scale(${s})`;
       app.style.transformOrigin = 'top left';
+      app.style.marginLeft = Math.max(0, (w - 1440 * s) / 2) + 'px';
       document.body.style.height = (900 * s) + 'px';
     } else {
       app.style.transform = '';
+      app.style.transformOrigin = '';
+      app.style.marginLeft = '';
       document.body.style.height = '';
     }
   };
